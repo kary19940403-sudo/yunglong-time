@@ -65,7 +65,7 @@ table.l input{width:100%;min-width:70px}
   <div class="row"><button class="b" id="addP">＋ 新增人員</button><button class="g" id="allOn">全選</button><button class="g" id="allOff">全不選</button> <span class="mut">批次：已勾選的人「已簽至」設為</span> <input type="month" id="bm"><button class="g" id="bset">套用</button></div>
  </div>
  <div class="card"><h2>批次匯入</h2>
-  <div class="mut">從 Excel 複製貼上，每行一人，欄位順序：員工編號、姓名、部門、職位、已簽至月份（選填，如 2026/8 或 115/8）、雙掛的主要員編（選填）；Tab 或逗號分隔</div>
+  <div class="mut">從 Excel 複製貼上，每行一人，欄位順序：員工編號、姓名、部門、職位、已簽至月份（選填，如 2026/8 或 115/8）、雙掛的主要員編（選填）、公司（選填）；Tab 或逗號分隔</div>
   <textarea id="imp" placeholder="Y3101	羅濟偉	苗栗工廠	廠長&#10;Y4003	洪萬億	設計部	經理"></textarea>
   <div class="row"><button class="b" id="doImp">匯入（同編號會覆蓋）</button></div>
  </div>
@@ -136,7 +136,7 @@ const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
 const dset=t=>{const s=new Set();for(const m of (t||'').matchAll(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/g))s.add(`${m[1]}-${pad(m[2])}-${pad(m[3])}`);return s};
 const WD='日一二三四五六';
 
-function gid(p){return p.main||p.no}
+function gid(p){let g=p.main||p.no,n=0;while(n++<5){const q=S.people.find(x=>x.no===g);if(!q||!q.main||q.main===g)break;g=q.main}return g}
 function gidOf(no){return gid(S.people.find(x=>x.no===no)||{no})}
 function day(p,y,m,d){
  const k=`${y}-${pad(m)}-${pad(d)}`,dow=new Date(y,m-1,d).getDay(),H=dset(S.hol),W=dset(S.work),c=S.cfg;
@@ -165,7 +165,7 @@ function sheet(p,y,m,d1,d2){
   rows+=`<tr class="${o.off?'off':''}"><td>${y}/${m}/${d}</td><td>${WD[o.dow]}</td><td>${o.cal}</td><td>${o.up}</td><td>${o.dn}</td><td>${esc(o.note)}</td></tr>`}
  return `<div class="sheet"><h3>${esc(S.cfg.title)}</h3>
  <table class="inf"><tr><td class="k">員工編號：</td><td>${esc(p.no)}</td><td class="k">姓名：</td><td>${esc(p.name)}</td><td class="k">部門：</td><td>${esc(p.dept)}</td></tr>
- <tr><td class="k">職位：</td><td>${esc(p.title)}</td><td class="k">適用年月：</td><td colspan="3">${y-1911}年${m}月份 (${y}年${m}月)</td></tr></table>
+ <tr><td class="k">職位：</td><td>${esc(p.title)}</td><td class="k">適用年月：</td>${p.co?`<td style="white-space:nowrap">${y-1911}年${m}月份 (${y}年${m}月)</td><td class="k">公司：</td><td>${esc(p.co)}</td>`:`<td colspan="3">${y-1911}年${m}月份 (${y}年${m}月)</td>`}</tr></table>
  <table class="d" style="margin-top:10px"><tr><th>日期</th><th>星期</th><th>行事曆</th><th>上班</th><th>下班</th><th>備註</th></tr>${rows}</table>
  <div class="sg">簽名確認</div><div class="sn">員工簽名：</div></div>`;
 }
@@ -178,7 +178,7 @@ function renderOut(){
  if(S.pr.auto){for(const p of ps)for(const k of pendList(p,tgt())){const[y,m]=k.split('-').map(Number);h+=sheet(p,y,m,0,0);total++}}
  else{for(const[y,m]of ms)for(const p of ps){h+=sheet(p,y,m,+S.pr.d1||0,+S.pr.d2||0);total++}}
  $('#out').innerHTML=h;$('#cnt').textContent=`共 ${total} 張（${S.pr.auto?'每人月份依「已簽至」計算':ps.length+' 人 × '+ms.length+' 個月'}）`;
- $('#who').innerHTML=ps.length?`<b>本次列印：</b>${S.pr.auto?'依各人「已簽至」自動計算，截止 '+lb(tgt()):ms.map(([y,m])=>`${y-1911}年${m}月`).join('、')}<br>`+ps.map(p=>`<span style="display:inline-block;border:1px solid var(--bd);border-radius:12px;padding:0 10px;margin:2px 4px 2px 0">${esc(p.no)} ${esc(p.name)}（${esc(p.dept)} ${esc(p.title)}）${p.signed?` <span class="mut">已簽至${+p.signed.slice(0,4)-1911}年${+p.signed.slice(5)}月</span>`:' <span class="mut">尚無簽到紀錄</span>'}${S.pr.auto?rngTxt(p):''}</span>`).join(''):'<b>⚠️ 尚未勾選任何人員</b>，請到「人員」分頁勾選要列印的人。';
+ $('#who').innerHTML=ps.length?`<b>本次列印：</b>${S.pr.auto?'依各人「已簽至」自動計算，截止 '+lb(tgt()):ms.map(([y,m])=>`${y-1911}年${m}月`).join('、')}<br>`+ps.map(p=>`<span style="display:inline-block;border:1px solid var(--bd);border-radius:12px;padding:0 10px;margin:2px 4px 2px 0">${esc(p.no)} ${esc(p.name)}（${p.co?esc(p.co)+' ':''}${esc(p.dept)} ${esc(p.title)}）${p.signed?` <span class="mut">已簽至${+p.signed.slice(0,4)-1911}年${+p.signed.slice(5)}月</span>`:' <span class="mut">尚無簽到紀錄</span>'}${S.pr.auto?rngTxt(p):''}</span>`).join(''):'<b>⚠️ 尚未勾選任何人員</b>，請到「人員」分頁勾選要列印的人。';
 }
 
 const nm=x=>{const m=String(x||'').match(/(\d{2,4})\s*[-\/年.]\s*(\d{1,2})/);if(!m)return'';let y=+m[1];if(y<1911)y+=1911;return y+'-'+pad(+m[2])};
@@ -194,7 +194,7 @@ function renderRemind(){
  let h=`<div class="row"><b>🔔 簽到提醒</b> 檢查月份 <input type="month" id="rmm" value="${remM}"></div>`;
  if(!ps.length)h+='<div class="mut">尚無人員，請先到「人員」分頁新增。</div>';
  else if(!miss.length)h+=`<div>✅ ${lbl}所有人（${ps.length} 人）都已簽到。</div>`;
- else h+=`<div>⚠️ ${lbl}還有 <b>${miss.length}</b> 人尚未簽到：</div><div style="line-height:1.9">`+miss.map(p=>`<span style="display:inline-block;border:1px solid var(--bd);border-radius:12px;padding:0 10px;margin:2px 4px 2px 0">${esc(p.name||p.no)} <span class="mut">${p.signed?'已簽至'+lb(p.signed)+'・待 '+pendList(p,remM).length+' 個月':'無紀錄'}</span></span>`).join('')+`</div><div class="row"><button class="b" id="rgo">選取這些人並前往列印</button></div>`;
+ else h+=`<div>⚠️ ${lbl}還有 <b>${miss.length}</b> 人尚未簽到：</div><div style="line-height:1.9">`+miss.map(p=>`<span style="display:inline-block;border:1px solid var(--bd);border-radius:12px;padding:0 10px;margin:2px 4px 2px 0">${esc(p.name||p.no)}${p.co?'（'+esc(p.co)+'）':''} <span class="mut">${p.signed?'已簽至'+lb(p.signed)+'・待 '+pendList(p,remM).length+' 個月':'無紀錄'}</span></span>`).join('')+`</div><div class="row"><button class="b" id="rgo">選取這些人並前往列印</button></div>`;
  $('#remind').innerHTML=h;
 }
 $('#remind').addEventListener('change',e=>{if(e.target.id==='rmm'&&e.target.value){remM=e.target.value;renderRemind()}});
@@ -202,18 +202,18 @@ $('#remind').addEventListener('click',e=>{if(e.target.id!=='rgo')return;
  S.people.forEach(p=>p.on=!!p.no&&(!p.signed||p.signed<remM));S.pr.m1=S.pr.m2=remM;S.pr.auto=true;$('#auto').checked=true;
  $('#m1').value=$('#m2').value=remM;renderAll();tab('print')});
 function renderPeople(){
- let h='<tr><th>列印</th><th>員工編號</th><th>姓名</th><th>部門</th><th>職位</th><th>已簽至（月）</th><th>待簽</th><th>雙掛：主要員編</th><th></th></tr>';
+ let h='<tr><th>列印</th><th>員工編號</th><th>姓名</th><th>公司</th><th>部門</th><th>職位</th><th>已簽至（月）</th><th>待簽</th><th>雙掛：主要員編</th><th></th></tr>';
  S.people.forEach((p,i)=>{h+=`<tr><td><input type="checkbox" data-i="${i}" data-f="on" ${p.on?'checked':''} style="width:auto;min-width:0"></td>`+
-  ['no','name','dept','title'].map(f=>`<td><input data-i="${i}" data-f="${f}" value="${esc(p[f])}"></td>`).join('')+
+  ['no','name','co','dept','title'].map(f=>`<td><input data-i="${i}" data-f="${f}" value="${esc(p[f])}"></td>`).join('')+
   `<td><input type="month" data-i="${i}" data-f="signed" value="${esc(p.signed||'')}"></td><td class="mut">${pendTxt(p)}</td><td><input data-i="${i}" data-f="main" value="${esc(p.main||'')}" placeholder="一般免填"></td><td><button class="g" data-del="${i}">刪除</button></td></tr>`});
  $('#ptab').innerHTML=h;
- $('#lp').innerHTML=S.people.map(p=>`<option value="${esc(p.no)}">${esc(p.no)} ${esc(p.name)}</option>`).join('');
+ $('#lp').innerHTML=S.people.map(p=>`<option value="${esc(p.no)}">${esc(p.no)} ${esc(p.name)}${p.co?' · '+esc(p.co):''}${p.title?' · '+esc(p.title):''}</option>`).join('');
 }
 function renderLeaves(){
  const L=[...S.leaves].sort((a,b)=>a.from<b.from?-1:1);
  let h='<tr><th>人員</th><th>日期</th><th>時間</th><th>假別</th><th></th></tr>';
  for(const l of L){const p=S.people.find(x=>x.no===l.pid);
-  h+=`<tr><td>${esc(l.pid)} ${esc(p?p.name:'(已刪除)')}</td><td>${l.from}${l.to&&l.to!==l.from?' ～ '+l.to:''}</td><td>${l.st&&l.en?l.st+'-'+l.en:'整天'}</td><td>${esc(l.type)}</td><td><button class="g" data-le="${l.id}">編輯</button> <button class="g" data-ld="${l.id}">刪除</button></td></tr>`}
+  h+=`<tr><td>${esc(l.pid)} ${esc(p?p.name:'(已刪除)')}${p&&p.co?' · '+esc(p.co):''}</td><td>${l.from}${l.to&&l.to!==l.from?' ～ '+l.to:''}</td><td>${l.st&&l.en?l.st+'-'+l.en:'整天'}</td><td>${esc(l.type)}</td><td><button class="g" data-le="${l.id}">編輯</button> <button class="g" data-ld="${l.id}">刪除</button></td></tr>`}
  $('#ltab').innerHTML=L.length?h:'<tr><td class="mut">尚無請假紀錄</td></tr>';
 }
 function renderAll(){renderRemind();renderPeople();renderLeaves();renderOut();save()}
@@ -225,7 +225,7 @@ $('#addP').onclick=()=>{S.people.push({no:'',name:'',dept:'',title:'',on:true});
 $('#allOn').onclick=()=>{S.people.forEach(p=>p.on=true);renderAll()};
 $('#allOff').onclick=()=>{S.people.forEach(p=>p.on=false);renderAll()};
 $('#doImp').onclick=()=>{let n=0;for(const ln of $('#imp').value.split('\n')){const f=ln.split(/\t|,|，/).map(s=>s.trim());if(!f[0]||!f[1])continue;
- const o={no:f[0],name:f[1],dept:f[2]||'',title:f[3]||'',on:true},sg=nm(f[4]),i=S.people.findIndex(p=>p.no===o.no);if(sg)o.signed=sg;if(f[5])o.main=f[5];i>=0?S.people[i]=Object.assign({},S.people[i],o):S.people.push(o);n++}
+ const o={no:f[0],name:f[1],dept:f[2]||'',title:f[3]||'',on:true},sg=nm(f[4]),i=S.people.findIndex(p=>p.no===o.no);if(sg)o.signed=sg;if(f[5])o.main=f[5];if(f[6])o.co=f[6];i>=0?S.people[i]=Object.assign({},S.people[i],o):S.people.push(o);n++}
  $('#imp').value='';renderAll();alert(`已匯入 ${n} 人`)};
 $('#exp').onclick=()=>{$('#bak').value=JSON.stringify(S)};
 $('#rest').onclick=()=>{try{const o=JSON.parse($('#bak').value);if(!Array.isArray(o.people))throw 0;S=Object.assign(S,o);init();alert('已還原')}catch(e){alert('備份文字格式不正確')}};
