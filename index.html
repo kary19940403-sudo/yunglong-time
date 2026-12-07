@@ -26,6 +26,11 @@ table.l{border-collapse:collapse;width:100%}
 table.l th,table.l td{border-bottom:1px solid var(--bd);padding:4px;text-align:left;white-space:nowrap}
 table.l input{width:100%;min-width:70px}
 .pane{display:none}.pane.on{display:block}
+.cal{display:grid;grid-template-columns:repeat(7,38px);gap:3px;margin:6px 0}
+.cal b{text-align:center;font-size:12px;color:var(--mut)}
+.cal button{padding:5px 0;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:6px;cursor:pointer}
+.cal button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.chip{display:inline-block;border:1px solid var(--bd);border-radius:12px;padding:0 8px;margin:2px 3px 2px 0;cursor:pointer}
 /* sheets */
 .sheets{max-width:760px;margin:0 auto 40px;padding:0 8px}
 .sheet,.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -76,6 +81,11 @@ table.l input{width:100%;min-width:70px}
   <div class="row">人員 <select id="lp"></select>
    假別 <select id="lt"><option>特休</option><option>病假</option><option>事假</option><option>公假</option><option>天災假</option><option>補休</option><option>婚假</option><option>喪假</option><option>其他</option></select></div>
   <div class="row">日期 <input type="date" id="lf"> 至 <input type="date" id="lto"> <span class="mut">（單日可留空）</span></div>
+  <div class="mut" style="margin-top:10px">或一次挑選多個不連續日期（例如同一個人請了很多次，同一個假別與時間）：</div>
+  <div class="row">月份 <input type="month" id="cm"></div>
+  <div id="cal"></div>
+  <textarea id="pd" style="min-height:44px" placeholder="也可以貼上日期，用換行或逗號分隔，例如：3/2, 3/9, 2026-04-01（沒寫年份會用上面選的月份的年份）"></textarea>
+  <div id="selc" style="margin:6px 0"></div>
   <div class="row">時間 <input type="time" id="ls"> 至 <input type="time" id="le"> <span class="mut">（兩者留空＝整天請假）</span></div>
   <div class="mut">規則：從上班前請到某時（如 08:30–10:30）→ 上班打卡約在 10:30 前 1–5 分鐘；請到下班（如 14:00–17:30）→ 下班打卡約在 14:00 後 1–5 分鐘；中間時段只在備註註明。多日請假一律視為整天。</div>
   <div class="row"><button class="b" id="addL">加入</button><button class="g" id="cancelL" style="display:none">取消編輯</button></div>
@@ -220,13 +230,30 @@ $('#doImp').onclick=()=>{let n=0;for(const ln of $('#imp').value.split('\n')){co
 $('#exp').onclick=()=>{$('#bak').value=JSON.stringify(S)};
 $('#rest').onclick=()=>{try{const o=JSON.parse($('#bak').value);if(!Array.isArray(o.people))throw 0;S=Object.assign(S,o);init();alert('已還原')}catch(e){alert('備份文字格式不正確')}};
 
+const selD=new Set();
+function renderCal(){const v=$('#cm').value;
+ if(!v)$('#cal').innerHTML='';
+ else{const[y,m]=v.split('-').map(Number),n=new Date(y,m,0).getDate(),f=new Date(y,m-1,1).getDay();
+  let h='<div class="cal">'+[...'日一二三四五六'].map(d=>`<b>${d}</b>`).join('');
+  for(let i=0;i<f;i++)h+='<i></i>';
+  for(let d=1;d<=n;d++){const k=`${y}-${pad(m)}-${pad(d)}`;h+=`<button type="button" class="${selD.has(k)?'on':''}" data-d="${k}">${d}</button>`}
+  $('#cal').innerHTML=h+'</div>'}
+ $('#selc').innerHTML=selD.size?`已選 ${selD.size} 天：`+[...selD].sort().map(k=>`<span class="chip" data-x="${k}">${k.slice(5)} ✕</span>`).join('')+' <button class="g" id="selclr">全部清除</button>':'<span class="mut">尚未挑選多個日期</span>'}
+$('#cm').onchange=renderCal;
+$('#cal').addEventListener('click',e=>{const d=e.target.dataset.d;if(!d)return;selD.has(d)?selD.delete(d):selD.add(d);renderCal()});
+$('#selc').addEventListener('click',e=>{if(e.target.dataset.x){selD.delete(e.target.dataset.x);renderCal()}else if(e.target.id==='selclr'){selD.clear();renderCal()}});
+$('#pd').onchange=e=>{const y0=($('#cm').value||'').slice(0,4)||new Date().getFullYear();
+ for(const m of e.target.value.matchAll(/(?:(\d{4})[-\/.])?(\d{1,2})[-\/.](\d{1,2})/g))selD.add(`${m[1]||y0}-${pad(m[2])}-${pad(m[3])}`);
+ e.target.value='';renderCal()};
 let editId=null;
-function clearL(){editId=null;$('#lf').value=$('#lto').value=$('#ls').value=$('#le').value='';$('#addL').textContent='加入';$('#cancelL').style.display='none';$('#lh').textContent='新增請假'}
-$('#addL').onclick=()=>{const pid=$('#lp').value,from=$('#lf').value;if(!pid||!from){alert('請選擇人員與日期');return}
+function clearL(){editId=null;selD.clear();renderCal();$('#lf').value=$('#lto').value=$('#ls').value=$('#le').value='';$('#addL').textContent='加入';$('#cancelL').style.display='none';$('#lh').textContent='新增請假'}
+$('#addL').onclick=()=>{const pid=$('#lp').value,from=$('#lf').value,multi=!editId&&selD.size>0;if(!pid||(!from&&!multi)){alert('請選擇人員與日期');return}
  const st=$('#ls').value,en=$('#le').value;if((st&&!en)||(!st&&en)){alert('時間請兩欄都填，或都留空');return}
  const to=$('#lto').value||from;if(to<from){alert('結束日期不能早於開始日期');return}
  const rec={pid,from,to,st,en,type:$('#lt').value};
- if(editId){const l=S.leaves.find(x=>x.id===editId);if(l)Object.assign(l,rec)}else S.leaves.push(Object.assign({id:Date.now()+''+Math.random()},rec));
+ if(editId){const l=S.leaves.find(x=>x.id===editId);if(l)Object.assign(l,rec)}else{
+  if(from)S.leaves.push(Object.assign({id:Date.now()+''+Math.random()},rec));
+  if(multi)[...selD].sort().forEach(d=>S.leaves.push({id:Date.now()+''+Math.random(),pid,from:d,to:d,st,en,type:$('#lt').value}))}
  clearL();renderAll()};
 $('#cancelL').onclick=clearL;
 $('#ltab').addEventListener('click',e=>{const eid=e.target.dataset.le;
@@ -257,7 +284,7 @@ function init(){
  const c=S.cfg;$('#c-title').value=c.title;for(const f of['s1','s2','e1','e2'])$('#c-'+f).value=c[f];
  $('#hol').value=S.hol;$('#wk').value=S.work;
  if(!S.pr.m1){const n=new Date();S.pr.m1=S.pr.m2=n.getFullYear()+'-'+pad(n.getMonth()+1)}
- for(const f of['m1','m2','d1','d2'])$('#'+f).value=S.pr[f]||'';$('#auto').checked=!!S.pr.auto;
+ for(const f of['m1','m2','d1','d2'])$('#'+f).value=S.pr[f]||'';$('#auto').checked=!!S.pr.auto;if(!$('#cm').value)$('#cm').value=S.pr.m1;renderCal();
  renderAll();
 }
 init();tab(S.people.length?'print':'people');
