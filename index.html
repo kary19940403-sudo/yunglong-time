@@ -88,12 +88,14 @@ table.l input{width:100%;min-width:70px}
   <textarea id="pd" style="min-height:44px" placeholder="也可以貼上日期，用換行或逗號分隔，例如：3/2, 3/9, 2026-04-01（沒寫年份會用上面選的月份的年份）"></textarea>
   <div id="selc" style="margin:6px 0"></div>
   <div class="row">時間 <input type="time" id="ls"> 至 <input type="time" id="le"> <span class="mut">（兩者留空＝整天請假）</span></div>
+  <div class="row">備註 <input id="ln" size="30" placeholder="選填，會印在簽到表備註欄"></div>
   <div class="mut">規則：從上班前請到某時（如 08:30–10:30）→ 上班打卡約在 10:30 前 1–5 分鐘；請到下班（如 14:00–17:30）→ 下班打卡約在 14:00 後 1–5 分鐘；中間時段只在備註註明。多日請假一律視為整天。</div>
   <div class="row"><button class="b" id="addL">加入</button><button class="g" id="cancelL" style="display:none">取消編輯</button></div>
  </div>
  <div class="card"><h2 id="evh">📣 全體／分區假（天災假、完修獎勵假⋯）</h2>
   <div class="mut">一次套用給很多人，之後可以隨時編輯：點名單增減人員、改日期，不用一個一個改。</div>
   <div class="row">假別 <select id="et"></select> 日期 <input type="date" id="ef"> 至 <input type="date" id="eto"> 時間 <input type="time" id="es"> 至 <input type="time" id="ee"> <span class="mut">（時間留空＝整天）</span></div>
+  <div class="row">備註 <input id="en" size="30" placeholder="會印在簽到表備註欄，例如：颱風停班"> <span id="enq"><button class="g" data-nt="颱風停班">颱風</button> <button class="g" data-nt="地震">地震</button> <button class="g" data-nt="豪雨">豪雨</button> <button class="g" data-nt="淹水">淹水</button></span></div>
   <div class="row"><span class="mut">快速選取（可切換）：</span><span id="eq"></span></div>
   <div class="mut">下方點人名＝選取／取消，深色代表會放假：</div>
   <div id="ep" style="line-height:2"></div>
@@ -161,13 +163,13 @@ function day(p,y,m,d){
  const s1=tm(c.s1),s2=tm(c.s2),e1=tm(c.e1),e2=tm(c.e2);
  let up=ri(r,s1,s2),dn=ri(r,e1,e2);
  let L=S.leaves.find(l=>gidOf(l.pid)===g&&k>=l.from&&k<=(l.to||l.from));
- if(!L){const ev=S.events.find(e=>k>=e.from&&k<=(e.to||e.from)&&e.nos.some(n=>gidOf(n)===g));if(ev)L={type:ev.type,st:ev.st,en:ev.en,from:ev.from,to:ev.to}}
+ if(!L){const ev=S.events.find(e=>k>=e.from&&k<=(e.to||e.from)&&e.nos.some(n=>gidOf(n)===g));if(ev)L={type:ev.type,st:ev.st,en:ev.en,from:ev.from,to:ev.to,note:ev.note}}
  if(L){
   const a=tm(L.st),b=tm(L.en),single=(L.to||L.from)===L.from;
-  if(a==null||b==null||!single||(a<=s2&&b>=e1)){o.up=o.dn=L.type;return o}
-  if(a<=s2){up=Math.max(b-ri(r,1,5),a);o.note=`請${L.type}至${L.en}`}
-  else if(b>=e1){dn=Math.min(a+ri(r,1,5),b);o.note=`請${L.type} ${L.st}起`}
-  else o.note=`${L.type} ${L.st}-${L.en}`;
+  if(a==null||b==null||!single||(a<=s2&&b>=e1)){o.up=o.dn=L.type;o.note=L.note||'';return o}
+  if(a<=s2){up=Math.max(b-ri(r,1,5),a);o.note=`請${L.type}至${L.en}`+(L.note?'（'+L.note+'）':'')}
+  else if(b>=e1){dn=Math.min(a+ri(r,1,5),b);o.note=`請${L.type} ${L.st}起`+(L.note?'（'+L.note+'）':'')}
+  else o.note=`${L.type} ${L.st}-${L.en}`+(L.note?'（'+L.note+'）':'');
  }
  o.up=ft(up);o.dn=ft(dn);return o;
 }
@@ -231,7 +233,7 @@ function renderLeaves(){
  sel.value=cur;
  const L=S.leaves.filter(l=>(!cur||l.pid===cur)&&(!fm||(l.from.slice(0,7)<=fm&&(l.to||l.from).slice(0,7)>=fm)));
  const P=new Map();
- for(const l of L){if(!P.has(l.pid))P.set(l.pid,new Map());const m=P.get(l.pid),k=l.type+'|'+(l.st||'')+'|'+(l.en||'');if(!m.has(k))m.set(k,[]);m.get(k).push(l)}
+ for(const l of L){if(!P.has(l.pid))P.set(l.pid,new Map());const m=P.get(l.pid),k=l.type+'|'+(l.st||'')+'|'+(l.en||'')+'|'+(l.note||'');if(!m.has(k))m.set(k,[]);m.get(k).push(l)}
  const ord=pid=>{const i=S.people.findIndex(p=>p.no===pid);return i<0?999:i};
  const y0=new Date().getFullYear();
  const lab=d=>(+d.slice(0,4)!==y0?d.slice(2,4)+'/':'')+(+d.slice(5,7))+'/'+(+d.slice(8,10))+'('+WD[new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)).getDay()]+')';
@@ -240,7 +242,7 @@ function renderLeaves(){
   subs.forEach(g=>g.sort((a,b)=>a.from<b.from?-1:1));subs.sort((a,b)=>a[0].from<b[0].from?-1:1);
   const n=subs.reduce((t,g)=>t+g.length,0);
   return `<div style="padding:10px 0;border-bottom:1px solid var(--bd)"><b>${esc(pid)} ${esc(p?p.name:'(已刪除)')}${p&&p.co?' · '+esc(p.co):''}</b> <span class="mut">共 ${n} 筆</span>`+
-  subs.map(g=>{const f=g[0];return `<div style="margin:6px 0 0 8px">${bdg(f.type)} <span>${f.st&&f.en?f.st+'–'+f.en:'整天'}</span> <span class="mut">${g.length} 筆</span><div style="margin-top:4px">`+
+  subs.map(g=>{const f=g[0];return `<div style="margin:6px 0 0 8px">${bdg(f.type)} <span>${f.st&&f.en?f.st+'–'+f.en:'整天'}</span>${f.note?` <span class="mut">· ${esc(f.note)}</span>`:''} <span class="mut">${g.length} 筆</span><div style="margin-top:4px">`+
    g.map(l=>`<span class="chip" data-le="${l.id}" title="點擊編輯">${lab(l.from)}${l.to&&l.to!==l.from?'～'+lab(l.to):''} <b data-ld="${l.id}" style="color:#c0392b">✕</b></span>`).join('')+'</div></div>'}).join('')+'</div>'}).join(''):'<div class="mut">沒有符合的個人請假紀錄</div>';
  renderEvents();
 }
@@ -252,7 +254,7 @@ function renderEvents(){
  $('#ecnt').textContent=`已選 ${evSel.size} 人`;
  const E=[...S.events].sort((a,b)=>a.from<b.from?-1:1);
  $('#elist').innerHTML=E.length?E.map(e=>{const nm=e.nos.map(n=>{const p=S.people.find(x=>x.no===n);return p?p.name:n});
-  return `<div style="padding:8px 0;border-bottom:1px solid var(--bd)">${bdg(e.type)} · ${e.from}${e.to&&e.to!==e.from?' ～ '+e.to:''} · ${e.st&&e.en?e.st+'-'+e.en:'整天'} · ${e.nos.length} 人 <button class="g" data-ee="${e.id}">編輯</button> <button class="g" data-ed="${e.id}">刪除</button><div class="mut">${esc(nm.join('、'))}</div></div>`}).join(''):'<div class="mut">尚無全體／分區假</div>';
+  return `<div style="padding:8px 0;border-bottom:1px solid var(--bd)">${bdg(e.type)} · ${e.from}${e.to&&e.to!==e.from?' ～ '+e.to:''} · ${e.st&&e.en?e.st+'-'+e.en:'整天'} · ${e.nos.length} 人${e.note?' · <b>'+esc(e.note)+'</b>':''} <button class="g" data-ee="${e.id}">編輯</button> <button class="g" data-ed="${e.id}">刪除</button><div class="mut">${esc(nm.join('、'))}</div></div>`}).join(''):'<div class="mut">尚無全體／分區假</div>';
 }
 function renderAll(){renderRemind();renderPeople();renderLeaves();renderOut();save()}
 
@@ -270,15 +272,16 @@ $('#rest').onclick=()=>{try{const o=JSON.parse($('#bak').value);if(!Array.isArra
 
 const evSel=new Set();let evEdit=null;
 $('#et').innerHTML=$('#lt').innerHTML;$('#et').value='天災假';
-function clearE(){evEdit=null;evSel.clear();['ef','eto','es','ee'].forEach(i=>$('#'+i).value='');$('#eadd').textContent='加入';$('#ecancel').style.display='none';$('#evh').textContent='📣 全體／分區假（天災假、完修獎勵假⋯）';renderEvents()}
+function clearE(){evEdit=null;evSel.clear();['ef','eto','es','ee','en'].forEach(i=>$('#'+i).value='');$('#eadd').textContent='加入';$('#ecancel').style.display='none';$('#evh').textContent='📣 全體／分區假（天災假、完修獎勵假⋯）';renderEvents()}
 $('#ecancel').onclick=clearE;
+$('#enq').addEventListener('click',e=>{const t=e.target.dataset.nt;if(t)$('#en').value=t});
 $('#eadd').onclick=()=>{const from=$('#ef').value,to=$('#eto').value||from,st=$('#es').value,en=$('#ee').value;
  if(!from){alert('請選擇日期');return}if(to<from){alert('結束日期不能早於開始日期');return}
  if((st&&!en)||(!st&&en)){alert('時間請兩欄都填，或都留空');return}
  if(!evSel.size){alert('請點選要套用的人員');return}
- const rec={type:$('#et').value,from,to,st,en,nos:[...evSel]};
+ const rec={type:$('#et').value,from,to,st,en,nos:[...evSel],note:$('#en').value.trim()};
  if(evEdit){const e=S.events.find(x=>x.id===evEdit);if(e)Object.assign(e,rec)}else S.events.push(Object.assign({id:Date.now()+''+Math.random()},rec));
- evEdit=null;evSel.clear();['ef','eto','es','ee'].forEach(i=>$('#'+i).value='');$('#eadd').textContent='加入';$('#ecancel').style.display='none';$('#evh').textContent='📣 全體／分區假（天災假、完修獎勵假⋯）';renderAll()};
+ evEdit=null;evSel.clear();['ef','eto','es','ee','en'].forEach(i=>$('#'+i).value='');$('#eadd').textContent='加入';$('#ecancel').style.display='none';$('#evh').textContent='📣 全體／分區假（天災假、完修獎勵假⋯）';renderAll()};
 $('#eq').addEventListener('click',e=>{const q=e.target.dataset.q;if(!q)return;
  const ps=S.people.filter(p=>p.no);let g;
  if(q==='none'){evSel.clear();renderEvents();return}
@@ -289,7 +292,7 @@ $('#elist').addEventListener('click',e=>{
  const di=e.target.dataset.ed;if(di){if(!confirm('刪除這筆全體／分區假？'))return;S.events=S.events.filter(x=>x.id!==di);renderAll();return}
  const ie=e.target.dataset.ee;if(!ie)return;const ev=S.events.find(x=>x.id===ie);if(!ev)return;
  if(![...$('#et').options].some(o=>o.value===ev.type))$('#et').add(new Option(ev.type,ev.type));
- $('#et').value=ev.type;$('#ef').value=ev.from;$('#eto').value=ev.to&&ev.to!==ev.from?ev.to:'';$('#es').value=ev.st||'';$('#ee').value=ev.en||'';
+ $('#et').value=ev.type;$('#ef').value=ev.from;$('#eto').value=ev.to&&ev.to!==ev.from?ev.to:'';$('#es').value=ev.st||'';$('#ee').value=ev.en||'';$('#en').value=ev.note||'';
  evSel.clear();ev.nos.forEach(n=>evSel.add(n));evEdit=ie;
  $('#eadd').textContent='儲存修改';$('#ecancel').style.display='';$('#evh').textContent='✏️ 編輯全體／分區假';renderEvents();$('#evh').scrollIntoView({behavior:'smooth',block:'center'})});
 $('#lfp').onchange=renderLeaves;$('#lfm').onchange=renderLeaves;
@@ -310,21 +313,21 @@ $('#pd').onchange=e=>{const y0=($('#cm').value||'').slice(0,4)||new Date().getFu
  for(const m of e.target.value.matchAll(/(?:(\d{4})[-\/.])?(\d{1,2})[-\/.](\d{1,2})/g))selD.add(`${m[1]||y0}-${pad(m[2])}-${pad(m[3])}`);
  e.target.value='';renderCal()};
 let editId=null;
-function clearL(){editId=null;selD.clear();renderCal();$('#lf').value=$('#lto').value=$('#ls').value=$('#le').value='';$('#addL').textContent='加入';$('#cancelL').style.display='none';$('#lh').textContent='新增請假'}
+function clearL(){editId=null;selD.clear();renderCal();$('#lf').value=$('#lto').value=$('#ls').value=$('#le').value=$('#ln').value='';$('#addL').textContent='加入';$('#cancelL').style.display='none';$('#lh').textContent='新增請假'}
 $('#addL').onclick=()=>{const pid=$('#lp').value,from=$('#lf').value,multi=!editId&&selD.size>0;if(!pid||(!from&&!multi)){alert('請選擇人員與日期');return}
  const st=$('#ls').value,en=$('#le').value;if((st&&!en)||(!st&&en)){alert('時間請兩欄都填，或都留空');return}
  const to=$('#lto').value||from;if(to<from){alert('結束日期不能早於開始日期');return}
- const rec={pid,from,to,st,en,type:$('#lt').value};
+ const rec={pid,from,to,st,en,type:$('#lt').value,note:$('#ln').value.trim()};
  if(editId){const l=S.leaves.find(x=>x.id===editId);if(l)Object.assign(l,rec)}else{
   if(from)S.leaves.push(Object.assign({id:Date.now()+''+Math.random()},rec));
-  if(multi)[...selD].sort().forEach(d=>S.leaves.push({id:Date.now()+''+Math.random(),pid,from:d,to:d,st,en,type:$('#lt').value}))}
+  if(multi)[...selD].sort().forEach(d=>S.leaves.push({id:Date.now()+''+Math.random(),pid,from:d,to:d,st,en,type:$('#lt').value,note:$('#ln').value.trim()}))}
  clearL();renderAll()};
 $('#cancelL').onclick=clearL;
 $('#ltab').addEventListener('click',e=>{const eid=e.target.dataset.le;
  if(eid){const l=S.leaves.find(x=>x.id===eid);if(!l)return;
   if(![...$('#lt').options].some(o=>o.value===l.type))$('#lt').add(new Option(l.type,l.type));
   if(![...$('#lp').options].some(o=>o.value===l.pid))$('#lp').add(new Option(l.pid,l.pid));
-  $('#lp').value=l.pid;$('#lt').value=l.type;$('#lf').value=l.from;$('#lto').value=l.to&&l.to!==l.from?l.to:'';$('#ls').value=l.st||'';$('#le').value=l.en||'';
+  $('#lp').value=l.pid;$('#lt').value=l.type;$('#lf').value=l.from;$('#lto').value=l.to&&l.to!==l.from?l.to:'';$('#ls').value=l.st||'';$('#le').value=l.en||'';$('#ln').value=l.note||'';
   editId=eid;$('#addL').textContent='儲存修改';$('#cancelL').style.display='';$('#lh').textContent='✏️ 編輯請假';$('#lh').scrollIntoView({behavior:'smooth',block:'center'});return}
  const id=e.target.dataset.ld;if(!id)return;if(!confirm('刪除這筆請假？'))return;S.leaves=S.leaves.filter(l=>l.id!==id);renderAll()});
 
