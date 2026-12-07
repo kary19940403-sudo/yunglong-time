@@ -60,7 +60,7 @@ table.l input{width:100%;min-width:70px}
   <div class="row"><button class="b" id="addP">＋ 新增人員</button><button class="g" id="allOn">全選</button><button class="g" id="allOff">全不選</button> <span class="mut">批次：已勾選的人「已簽至」設為</span> <input type="month" id="bm"><button class="g" id="bset">套用</button></div>
  </div>
  <div class="card"><h2>批次匯入</h2>
-  <div class="mut">從 Excel 複製貼上，每行一人，欄位順序：員工編號、姓名、部門、職位、已簽至月份（選填，如 2026/8 或 115/8；Tab 或逗號分隔）</div>
+  <div class="mut">從 Excel 複製貼上，每行一人，欄位順序：員工編號、姓名、部門、職位、已簽至月份（選填，如 2026/8 或 115/8）、雙掛的主要員編（選填）；Tab 或逗號分隔</div>
   <textarea id="imp" placeholder="Y3101	羅濟偉	苗栗工廠	廠長&#10;Y4003	洪萬億	設計部	經理"></textarea>
   <div class="row"><button class="b" id="doImp">匯入（同編號會覆蓋）</button></div>
  </div>
@@ -126,16 +126,18 @@ const ri=(r,a,b)=>a+Math.floor(r()*(b-a+1));
 const dset=t=>{const s=new Set();for(const m of (t||'').matchAll(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/g))s.add(`${m[1]}-${pad(m[2])}-${pad(m[3])}`);return s};
 const WD='日一二三四五六';
 
+function gid(p){return p.main||p.no}
+function gidOf(no){return gid(S.people.find(x=>x.no===no)||{no})}
 function day(p,y,m,d){
  const k=`${y}-${pad(m)}-${pad(d)}`,dow=new Date(y,m-1,d).getDay(),H=dset(S.hol),W=dset(S.work),c=S.cfg;
  let cal='工作日',off=false;
  if(!W.has(k)){if(dow===6){cal='休息日';off=true}else if(dow===0){cal='例假日';off=true}else if(H.has(k)){cal='國定假日';off=true}}
  const o={k,dow,cal,off,up:'',dn:'',note:''};
  if(off)return o;
- const r=rng(hs(p.no+k+c.salt));
+ const g=gid(p),r=rng(hs(g+k+c.salt));
  const s1=tm(c.s1),s2=tm(c.s2),e1=tm(c.e1),e2=tm(c.e2);
  let up=ri(r,s1,s2),dn=ri(r,e1,e2);
- const L=S.leaves.find(l=>l.pid===p.no&&k>=l.from&&k<=(l.to||l.from));
+ const L=S.leaves.find(l=>gidOf(l.pid)===g&&k>=l.from&&k<=(l.to||l.from));
  if(L){
   const a=tm(L.st),b=tm(L.en),single=(L.to||L.from)===L.from;
   if(a==null||b==null||!single||(a<=s2&&b>=e1)){o.up=o.dn=L.type;return o}
@@ -190,10 +192,10 @@ $('#remind').addEventListener('click',e=>{if(e.target.id!=='rgo')return;
  S.people.forEach(p=>p.on=!!p.no&&(!p.signed||p.signed<remM));S.pr.m1=S.pr.m2=remM;S.pr.auto=true;$('#auto').checked=true;
  $('#m1').value=$('#m2').value=remM;renderAll();tab('print')});
 function renderPeople(){
- let h='<tr><th>列印</th><th>員工編號</th><th>姓名</th><th>部門</th><th>職位</th><th>已簽至（月）</th><th>待簽</th><th></th></tr>';
+ let h='<tr><th>列印</th><th>員工編號</th><th>姓名</th><th>部門</th><th>職位</th><th>已簽至（月）</th><th>待簽</th><th>雙掛：主要員編</th><th></th></tr>';
  S.people.forEach((p,i)=>{h+=`<tr><td><input type="checkbox" data-i="${i}" data-f="on" ${p.on?'checked':''} style="width:auto;min-width:0"></td>`+
   ['no','name','dept','title'].map(f=>`<td><input data-i="${i}" data-f="${f}" value="${esc(p[f])}"></td>`).join('')+
-  `<td><input type="month" data-i="${i}" data-f="signed" value="${esc(p.signed||'')}"></td><td class="mut">${pendTxt(p)}</td><td><button class="g" data-del="${i}">刪除</button></td></tr>`});
+  `<td><input type="month" data-i="${i}" data-f="signed" value="${esc(p.signed||'')}"></td><td class="mut">${pendTxt(p)}</td><td><input data-i="${i}" data-f="main" value="${esc(p.main||'')}" placeholder="一般免填"></td><td><button class="g" data-del="${i}">刪除</button></td></tr>`});
  $('#ptab').innerHTML=h;
  $('#lp').innerHTML=S.people.map(p=>`<option value="${esc(p.no)}">${esc(p.no)} ${esc(p.name)}</option>`).join('');
 }
@@ -213,7 +215,7 @@ $('#addP').onclick=()=>{S.people.push({no:'',name:'',dept:'',title:'',on:true});
 $('#allOn').onclick=()=>{S.people.forEach(p=>p.on=true);renderAll()};
 $('#allOff').onclick=()=>{S.people.forEach(p=>p.on=false);renderAll()};
 $('#doImp').onclick=()=>{let n=0;for(const ln of $('#imp').value.split('\n')){const f=ln.split(/\t|,|，/).map(s=>s.trim());if(!f[0]||!f[1])continue;
- const o={no:f[0],name:f[1],dept:f[2]||'',title:f[3]||'',on:true},sg=nm(f[4]),i=S.people.findIndex(p=>p.no===o.no);if(sg)o.signed=sg;i>=0?S.people[i]=Object.assign({},S.people[i],o):S.people.push(o);n++}
+ const o={no:f[0],name:f[1],dept:f[2]||'',title:f[3]||'',on:true},sg=nm(f[4]),i=S.people.findIndex(p=>p.no===o.no);if(sg)o.signed=sg;if(f[5])o.main=f[5];i>=0?S.people[i]=Object.assign({},S.people[i],o):S.people.push(o);n++}
  $('#imp').value='';renderAll();alert(`已匯入 ${n} 人`)};
 $('#exp').onclick=()=>{$('#bak').value=JSON.stringify(S)};
 $('#rest').onclick=()=>{try{const o=JSON.parse($('#bak').value);if(!Array.isArray(o.people))throw 0;S=Object.assign(S,o);init();alert('已還原')}catch(e){alert('備份文字格式不正確')}};
