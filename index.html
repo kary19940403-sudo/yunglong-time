@@ -87,14 +87,14 @@ table.l input{width:100%;min-width:70px}
   <div id="cal"></div>
   <textarea id="pd" style="min-height:44px" placeholder="也可以貼上日期，用換行或逗號分隔，例如：3/2, 3/9, 2026-04-01（沒寫年份會用上面選的月份的年份）"></textarea>
   <div id="selc" style="margin:6px 0"></div>
-  <div class="row">時間 <input type="time" id="ls"> 至 <input type="time" id="le"> <span class="mut">（兩者留空＝整天請假）</span></div>
+  <div class="row">時間 <input type="time" id="ls"> 至 <input type="time" id="le"> <span class="mut">（預設為整天；請部分時段再改時間）</span></div>
   <div class="row">備註 <input id="ln" size="30" placeholder="選填，會印在簽到表備註欄"></div>
   <div class="mut">規則：從上班前請到某時（如 08:30–10:30）→ 上班打卡約在 10:30 前 1–5 分鐘；請到下班（如 14:00–17:30）→ 下班打卡約在 14:00 後 1–5 分鐘；中間時段只在備註註明。多日請假一律視為整天。</div>
   <div class="row"><button class="b" id="addL">加入</button><button class="g" id="cancelL" style="display:none">取消編輯</button></div>
  </div>
  <div class="card"><h2 id="evh">📣 全體／分區假（天災假、完修獎勵假⋯）</h2>
   <div class="mut">一次套用給很多人，之後可以隨時編輯：點名單增減人員、改日期，不用一個一個改。</div>
-  <div class="row">假別 <select id="et"></select> 日期 <input type="date" id="ef"> 至 <input type="date" id="eto"> 時間 <input type="time" id="es"> 至 <input type="time" id="ee"> <span class="mut">（時間留空＝整天）</span></div>
+  <div class="row">假別 <select id="et"></select> 日期 <input type="date" id="ef"> 至 <input type="date" id="eto"> 時間 <input type="time" id="es"> 至 <input type="time" id="ee"> <span class="mut">（預設為整天）</span></div>
   <div class="row">備註 <input id="en" size="30" placeholder="會印在簽到表備註欄，例如：颱風停班"> <span id="enq"><button class="g" data-nt="颱風停班">颱風</button> <button class="g" data-nt="地震">地震</button> <button class="g" data-nt="豪雨">豪雨</button> <button class="g" data-nt="淹水">淹水</button></span></div>
   <div class="row"><span class="mut">快速選取（可切換）：</span><span id="eq"></span></div>
   <div class="mut">下方點人名＝選取／取消，深色代表會放假：</div>
@@ -272,7 +272,8 @@ $('#rest').onclick=()=>{try{const o=JSON.parse($('#bak').value);if(!Array.isArra
 
 const evSel=new Set();let evEdit=null;
 $('#et').innerHTML=$('#lt').innerHTML;$('#et').value='天災假';
-function clearE(){evEdit=null;evSel.clear();['ef','eto','es','ee','en'].forEach(i=>$('#'+i).value='');$('#eadd').textContent='加入';$('#ecancel').style.display='none';$('#evh').textContent='📣 全體／分區假（天災假、完修獎勵假⋯）';renderEvents()}
+function defT(){const c=S.cfg;$('#ls').value=c.s2;$('#le').value=c.e1;$('#es').value=c.s2;$('#ee').value=c.e1}
+function clearE(){evEdit=null;evSel.clear();['ef','eto','en'].forEach(i=>$('#'+i).value='');defT();$('#eadd').textContent='加入';$('#ecancel').style.display='none';$('#evh').textContent='📣 全體／分區假（天災假、完修獎勵假⋯）';renderEvents()}
 $('#ecancel').onclick=clearE;
 $('#enq').addEventListener('click',e=>{const t=e.target.dataset.nt;if(t)$('#en').value=t});
 $('#eadd').onclick=()=>{const from=$('#ef').value,to=$('#eto').value||from,st=$('#es').value,en=$('#ee').value;
@@ -281,7 +282,7 @@ $('#eadd').onclick=()=>{const from=$('#ef').value,to=$('#eto').value||from,st=$(
  if(!evSel.size){alert('請點選要套用的人員');return}
  const rec={type:$('#et').value,from,to,st,en,nos:[...evSel],note:$('#en').value.trim()};
  if(evEdit){const e=S.events.find(x=>x.id===evEdit);if(e)Object.assign(e,rec)}else S.events.push(Object.assign({id:Date.now()+''+Math.random()},rec));
- evEdit=null;evSel.clear();['ef','eto','es','ee','en'].forEach(i=>$('#'+i).value='');$('#eadd').textContent='加入';$('#ecancel').style.display='none';$('#evh').textContent='📣 全體／分區假（天災假、完修獎勵假⋯）';renderAll()};
+ evEdit=null;evSel.clear();['ef','eto','en'].forEach(i=>$('#'+i).value='');defT();$('#eadd').textContent='加入';$('#ecancel').style.display='none';$('#evh').textContent='📣 全體／分區假（天災假、完修獎勵假⋯）';renderAll()};
 $('#eq').addEventListener('click',e=>{const q=e.target.dataset.q;if(!q)return;
  const ps=S.people.filter(p=>p.no);let g;
  if(q==='none'){evSel.clear();renderEvents();return}
@@ -313,7 +314,7 @@ $('#pd').onchange=e=>{const y0=($('#cm').value||'').slice(0,4)||new Date().getFu
  for(const m of e.target.value.matchAll(/(?:(\d{4})[-\/.])?(\d{1,2})[-\/.](\d{1,2})/g))selD.add(`${m[1]||y0}-${pad(m[2])}-${pad(m[3])}`);
  e.target.value='';renderCal()};
 let editId=null;
-function clearL(){editId=null;selD.clear();renderCal();$('#lf').value=$('#lto').value=$('#ls').value=$('#le').value=$('#ln').value='';$('#addL').textContent='加入';$('#cancelL').style.display='none';$('#lh').textContent='新增請假'}
+function clearL(){editId=null;selD.clear();renderCal();$('#lf').value=$('#lto').value=$('#ln').value='';defT();$('#addL').textContent='加入';$('#cancelL').style.display='none';$('#lh').textContent='新增請假'}
 $('#addL').onclick=()=>{const pid=$('#lp').value,from=$('#lf').value,multi=!editId&&selD.size>0;if(!pid||(!from&&!multi)){alert('請選擇人員與日期');return}
  const st=$('#ls').value,en=$('#le').value;if((st&&!en)||(!st&&en)){alert('時間請兩欄都填，或都留空');return}
  const to=$('#lto').value||from;if(to<from){alert('結束日期不能早於開始日期');return}
@@ -351,7 +352,7 @@ function init(){
  const c=S.cfg;$('#c-title').value=c.title;for(const f of['s1','s2','e1','e2'])$('#c-'+f).value=c[f];
  $('#hol').value=S.hol;$('#wk').value=S.work;
  if(!S.pr.m1){const n=new Date();S.pr.m1=S.pr.m2=n.getFullYear()+'-'+pad(n.getMonth()+1)}
- for(const f of['m1','m2','d1','d2'])$('#'+f).value=S.pr[f]||'';$('#auto').checked=!!S.pr.auto;if(!$('#cm').value)$('#cm').value=S.pr.m1;renderCal();
+ for(const f of['m1','m2','d1','d2'])$('#'+f).value=S.pr[f]||'';$('#auto').checked=!!S.pr.auto;if(!$('#cm').value)$('#cm').value=S.pr.m1;renderCal();if(!$('#ls').value&&!$('#le').value)defT();
  renderAll();
 }
 init();tab(S.people.length?'print':'people');
