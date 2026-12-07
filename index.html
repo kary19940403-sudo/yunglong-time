@@ -31,6 +31,7 @@ table.l input{width:100%;min-width:70px}
 .cal button{padding:5px 0;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:6px;cursor:pointer}
 .cal button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .chip{display:inline-block;border:1px solid var(--bd);border-radius:12px;padding:0 8px;margin:2px 3px 2px 0;cursor:pointer}
+.chip.sel{background:var(--ac);color:#fff;border-color:var(--ac)}
 /* sheets */
 .sheets{max-width:760px;margin:0 auto 40px;padding:0 8px}
 .sheet,.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -79,7 +80,7 @@ table.l input{width:100%;min-width:70px}
 <div class="pane" id="p-leave">
  <div class="card"><h2 id="lh">新增請假</h2>
   <div class="row">人員 <select id="lp"></select>
-   假別 <select id="lt"><option>特休</option><option>病假</option><option>事假</option><option>公假</option><option>天災假</option><option>補休</option><option>婚假</option><option>喪假</option><option>其他</option></select></div>
+   假別 <select id="lt"><option>特休</option><option>病假</option><option>事假</option><option>公假</option><option>天災假</option><option>完修獎勵假</option><option>補休</option><option>婚假</option><option>喪假</option><option>其他</option></select></div>
   <div class="row">日期 <input type="date" id="lf"> 至 <input type="date" id="lto"> <span class="mut">（單日可留空）</span></div>
   <div class="mut" style="margin-top:10px">或一次挑選多個不連續日期（例如同一個人請了很多次，同一個假別與時間）：</div>
   <div class="row">月份 <input type="month" id="cm"></div>
@@ -90,7 +91,18 @@ table.l input{width:100%;min-width:70px}
   <div class="mut">規則：從上班前請到某時（如 08:30–10:30）→ 上班打卡約在 10:30 前 1–5 分鐘；請到下班（如 14:00–17:30）→ 下班打卡約在 14:00 後 1–5 分鐘；中間時段只在備註註明。多日請假一律視為整天。</div>
   <div class="row"><button class="b" id="addL">加入</button><button class="g" id="cancelL" style="display:none">取消編輯</button></div>
  </div>
- <div class="card"><h2>請假紀錄</h2><div class="sc"><table class="l" id="ltab"></table></div></div>
+ <div class="card"><h2 id="evh">📣 全體／分區假（天災假、完修獎勵假⋯）</h2>
+  <div class="mut">一次套用給很多人，之後可以隨時編輯：點名單增減人員、改日期，不用一個一個改。</div>
+  <div class="row">假別 <select id="et"></select> 日期 <input type="date" id="ef"> 至 <input type="date" id="eto"> 時間 <input type="time" id="es"> 至 <input type="time" id="ee"> <span class="mut">（時間留空＝整天）</span></div>
+  <div class="row"><span class="mut">快速選取（可切換）：</span><span id="eq"></span></div>
+  <div class="mut">下方點人名＝選取／取消，深色代表會放假：</div>
+  <div id="ep" style="line-height:2"></div>
+  <div class="row"><button class="b" id="eadd">加入</button><button class="g" id="ecancel" style="display:none">取消編輯</button><span class="mut" id="ecnt"></span></div>
+ </div>
+ <div class="card"><h2>全體／分區假紀錄</h2><div id="elist"></div></div>
+ <div class="card"><h2>個人請假紀錄</h2>
+  <div class="row">篩選 <select id="lfp"></select> 月份 <input type="month" id="lfm"> <button class="g" id="lfc">清除篩選</button></div>
+  <div id="ltab"></div></div>
 </div>
 
 <div class="pane" id="p-set">
@@ -124,6 +136,7 @@ const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 const DEF_HOL='2026-01-01\n2026-02-16\n2026-02-17\n2026-02-18\n2026-02-19\n2026-02-20\n2026-02-27\n2026-04-03\n2026-04-06\n2026-05-01\n2026-06-19\n2026-09-25\n2026-10-09\n2026-10-26\n2026-12-25';
 let S={people:[],leaves:[],hol:DEF_HOL,work:'',cfg:{s1:'08:20',s2:'08:30',e1:'17:30',e2:'17:35',salt:0,title:'簽到表'},pr:{}};
 try{const r=localStorage.getItem('att1');if(r){const o=JSON.parse(r);S=Object.assign(S,o);S.cfg=Object.assign({s1:'08:20',s2:'08:30',e1:'17:30',e2:'17:35',salt:0,title:'簽到表'},o.cfg||{})}}catch(e){}
+S.events=S.events||[];
 const save=()=>{try{localStorage.setItem('att1',JSON.stringify(S))}catch(e){}if(!window._np&&window.cloudPush)window.cloudPush(window.appGet())};
 window.appGet=()=>JSON.stringify(Object.assign({},S,{pr:{}}));
 window.appLoad=o=>{window._np=1;delete o.pr;S=Object.assign(S,o);S.cfg=Object.assign({s1:'08:20',s2:'08:30',e1:'17:30',e2:'17:35',salt:0,title:'簽到表'},S.cfg);init();window._np=0};
@@ -147,7 +160,8 @@ function day(p,y,m,d){
  const g=gid(p),r=rng(hs(g+k+c.salt));
  const s1=tm(c.s1),s2=tm(c.s2),e1=tm(c.e1),e2=tm(c.e2);
  let up=ri(r,s1,s2),dn=ri(r,e1,e2);
- const L=S.leaves.find(l=>gidOf(l.pid)===g&&k>=l.from&&k<=(l.to||l.from));
+ let L=S.leaves.find(l=>gidOf(l.pid)===g&&k>=l.from&&k<=(l.to||l.from));
+ if(!L){const ev=S.events.find(e=>k>=e.from&&k<=(e.to||e.from)&&e.nos.some(n=>gidOf(n)===g));if(ev)L={type:ev.type,st:ev.st,en:ev.en,from:ev.from,to:ev.to}}
  if(L){
   const a=tm(L.st),b=tm(L.en),single=(L.to||L.from)===L.from;
   if(a==null||b==null||!single||(a<=s2&&b>=e1)){o.up=o.dn=L.type;return o}
@@ -210,11 +224,30 @@ function renderPeople(){
  $('#lp').innerHTML=S.people.map(p=>`<option value="${esc(p.no)}">${esc(p.no)} ${esc(p.name)}${p.co?' · '+esc(p.co):''}${p.title?' · '+esc(p.title):''}</option>`).join('');
 }
 function renderLeaves(){
- const L=[...S.leaves].sort((a,b)=>a.from<b.from?-1:1);
- let h='<tr><th>人員</th><th>日期</th><th>時間</th><th>假別</th><th></th></tr>';
- for(const l of L){const p=S.people.find(x=>x.no===l.pid);
-  h+=`<tr><td>${esc(l.pid)} ${esc(p?p.name:'(已刪除)')}${p&&p.co?' · '+esc(p.co):''}</td><td>${l.from}${l.to&&l.to!==l.from?' ～ '+l.to:''}</td><td>${l.st&&l.en?l.st+'-'+l.en:'整天'}</td><td>${esc(l.type)}</td><td><button class="g" data-le="${l.id}">編輯</button> <button class="g" data-ld="${l.id}">刪除</button></td></tr>`}
- $('#ltab').innerHTML=L.length?h:'<tr><td class="mut">尚無請假紀錄</td></tr>';
+ const sel=$('#lfp'),cur=sel.value,fm=$('#lfm').value;
+ sel.innerHTML='<option value="">全部人員</option>'+S.people.map(p=>`<option value="${esc(p.no)}">${esc(p.no)} ${esc(p.name)}${p.co?' · '+esc(p.co):''}</option>`).join('');
+ sel.value=cur;
+ const L=S.leaves.filter(l=>(!cur||l.pid===cur)&&(!fm||(l.from.slice(0,7)<=fm&&(l.to||l.from).slice(0,7)>=fm)));
+ const G=new Map();
+ for(const l of L){const k=l.pid+'|'+l.type+'|'+(l.st||'')+'|'+(l.en||'');if(!G.has(k))G.set(k,[]);G.get(k).push(l)}
+ const ord=pid=>{const i=S.people.findIndex(p=>p.no===pid);return i<0?999:i};
+ const rows=[...G.values()].sort((a,b)=>ord(a[0].pid)-ord(b[0].pid)||(a[0].type<b[0].type?-1:1));
+ const y0=new Date().getFullYear();
+ const lab=d=>(+d.slice(0,4)!==y0?d.slice(2,4)+'/':'')+(+d.slice(5,7))+'/'+(+d.slice(8,10));
+ $('#ltab').innerHTML=rows.length?rows.map(g=>{const f=g[0],p=S.people.find(x=>x.no===f.pid);
+  g.sort((a,b)=>a.from<b.from?-1:1);
+  return `<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><b>${esc(f.pid)} ${esc(p?p.name:'(已刪除)')}${p&&p.co?' · '+esc(p.co):''}</b> <span class="mut">${esc(f.type)} · ${f.st&&f.en?f.st+'-'+f.en:'整天'} · ${g.length} 筆</span><div style="margin-top:4px">`+g.map(l=>`<span class="chip" data-le="${l.id}" title="點擊編輯">${lab(l.from)}${l.to&&l.to!==l.from?'～'+lab(l.to):''} <b data-ld="${l.id}" style="color:#c0392b">✕</b></span>`).join('')+'</div></div>'}).join(''):'<div class="mut">沒有符合的個人請假紀錄</div>';
+ renderEvents();
+}
+function renderEvents(){
+ const ps=S.people.filter(p=>p.no);
+ const depts=[...new Set(ps.map(p=>p.dept).filter(Boolean))],cos=[...new Set(ps.map(p=>p.co).filter(Boolean))];
+ $('#eq').innerHTML='<button class="g" data-q="all">全選</button> <button class="g" data-q="none">全不選</button> '+depts.map(d=>`<button class="g" data-q="d|${esc(d)}">${esc(d)}</button>`).join(' ')+' '+cos.map(c=>`<button class="g" data-q="c|${esc(c)}">${esc(c)}</button>`).join(' ');
+ $('#ep').innerHTML=ps.length?ps.map(p=>`<span class="chip ${evSel.has(p.no)?'sel':''}" data-en="${esc(p.no)}">${esc(p.no)} ${esc(p.name)}${p.dept?' · '+esc(p.dept):''}</span>`).join(''):'<span class="mut">尚無人員</span>';
+ $('#ecnt').textContent=`已選 ${evSel.size} 人`;
+ const E=[...S.events].sort((a,b)=>a.from<b.from?-1:1);
+ $('#elist').innerHTML=E.length?E.map(e=>{const nm=e.nos.map(n=>{const p=S.people.find(x=>x.no===n);return p?p.name:n});
+  return `<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><b>${esc(e.type)}</b> · ${e.from}${e.to&&e.to!==e.from?' ～ '+e.to:''} · ${e.st&&e.en?e.st+'-'+e.en:'整天'} · ${e.nos.length} 人 <button class="g" data-ee="${e.id}">編輯</button> <button class="g" data-ed="${e.id}">刪除</button><div class="mut">${esc(nm.join('、'))}</div></div>`}).join(''):'<div class="mut">尚無全體／分區假</div>';
 }
 function renderAll(){renderRemind();renderPeople();renderLeaves();renderOut();save()}
 
@@ -230,6 +263,32 @@ $('#doImp').onclick=()=>{let n=0;for(const ln of $('#imp').value.split('\n')){co
 $('#exp').onclick=()=>{$('#bak').value=JSON.stringify(S)};
 $('#rest').onclick=()=>{try{const o=JSON.parse($('#bak').value);if(!Array.isArray(o.people))throw 0;S=Object.assign(S,o);init();alert('已還原')}catch(e){alert('備份文字格式不正確')}};
 
+const evSel=new Set();let evEdit=null;
+$('#et').innerHTML=$('#lt').innerHTML;$('#et').value='天災假';
+function clearE(){evEdit=null;evSel.clear();['ef','eto','es','ee'].forEach(i=>$('#'+i).value='');$('#eadd').textContent='加入';$('#ecancel').style.display='none';$('#evh').textContent='📣 全體／分區假（天災假、完修獎勵假⋯）';renderEvents()}
+$('#ecancel').onclick=clearE;
+$('#eadd').onclick=()=>{const from=$('#ef').value,to=$('#eto').value||from,st=$('#es').value,en=$('#ee').value;
+ if(!from){alert('請選擇日期');return}if(to<from){alert('結束日期不能早於開始日期');return}
+ if((st&&!en)||(!st&&en)){alert('時間請兩欄都填，或都留空');return}
+ if(!evSel.size){alert('請點選要套用的人員');return}
+ const rec={type:$('#et').value,from,to,st,en,nos:[...evSel]};
+ if(evEdit){const e=S.events.find(x=>x.id===evEdit);if(e)Object.assign(e,rec)}else S.events.push(Object.assign({id:Date.now()+''+Math.random()},rec));
+ evEdit=null;evSel.clear();['ef','eto','es','ee'].forEach(i=>$('#'+i).value='');$('#eadd').textContent='加入';$('#ecancel').style.display='none';$('#evh').textContent='📣 全體／分區假（天災假、完修獎勵假⋯）';renderAll()};
+$('#eq').addEventListener('click',e=>{const q=e.target.dataset.q;if(!q)return;
+ const ps=S.people.filter(p=>p.no);let g;
+ if(q==='none'){evSel.clear();renderEvents();return}
+ if(q==='all')g=ps;else{const[t,v]=q.split('|');g=ps.filter(p=>(t==='d'?p.dept:p.co)===v)}
+ const all=g.every(p=>evSel.has(p.no));g.forEach(p=>all?evSel.delete(p.no):evSel.add(p.no));renderEvents()});
+$('#ep').addEventListener('click',e=>{const n=e.target.dataset.en;if(!n)return;evSel.has(n)?evSel.delete(n):evSel.add(n);renderEvents()});
+$('#elist').addEventListener('click',e=>{
+ const di=e.target.dataset.ed;if(di){if(!confirm('刪除這筆全體／分區假？'))return;S.events=S.events.filter(x=>x.id!==di);renderAll();return}
+ const ie=e.target.dataset.ee;if(!ie)return;const ev=S.events.find(x=>x.id===ie);if(!ev)return;
+ if(![...$('#et').options].some(o=>o.value===ev.type))$('#et').add(new Option(ev.type,ev.type));
+ $('#et').value=ev.type;$('#ef').value=ev.from;$('#eto').value=ev.to&&ev.to!==ev.from?ev.to:'';$('#es').value=ev.st||'';$('#ee').value=ev.en||'';
+ evSel.clear();ev.nos.forEach(n=>evSel.add(n));evEdit=ie;
+ $('#eadd').textContent='儲存修改';$('#ecancel').style.display='';$('#evh').textContent='✏️ 編輯全體／分區假';renderEvents();$('#evh').scrollIntoView({behavior:'smooth',block:'center'})});
+$('#lfp').onchange=renderLeaves;$('#lfm').onchange=renderLeaves;
+$('#lfc').onclick=()=>{$('#lfp').value='';$('#lfm').value='';renderLeaves()};
 const selD=new Set();
 function renderCal(){const v=$('#cm').value;
  if(!v)$('#cal').innerHTML='';
@@ -262,7 +321,7 @@ $('#ltab').addEventListener('click',e=>{const eid=e.target.dataset.le;
   if(![...$('#lp').options].some(o=>o.value===l.pid))$('#lp').add(new Option(l.pid,l.pid));
   $('#lp').value=l.pid;$('#lt').value=l.type;$('#lf').value=l.from;$('#lto').value=l.to&&l.to!==l.from?l.to:'';$('#ls').value=l.st||'';$('#le').value=l.en||'';
   editId=eid;$('#addL').textContent='儲存修改';$('#cancelL').style.display='';$('#lh').textContent='✏️ 編輯請假';$('#lh').scrollIntoView({behavior:'smooth',block:'center'});return}
- const id=e.target.dataset.ld;if(!id)return;S.leaves=S.leaves.filter(l=>l.id!==id);renderAll()});
+ const id=e.target.dataset.ld;if(!id)return;if(!confirm('刪除這筆請假？'))return;S.leaves=S.leaves.filter(l=>l.id!==id);renderAll()});
 
 for(const f of ['title','s1','s2','e1','e2'])$('#c-'+f).onchange=e=>{S.cfg[f]=e.target.value||S.cfg[f];renderAll()};
 $('#reroll').onclick=()=>{S.cfg.salt++;renderAll()};
