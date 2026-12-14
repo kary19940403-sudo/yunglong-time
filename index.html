@@ -490,6 +490,10 @@ function alPeriod(p,asof){
  const ann=n=>new Date(h.getFullYear()+n,h.getMonth(),h.getDate());
  let y=a.getFullYear()-h.getFullYear();while(y>0&&ann(y)>a)y--;
  if(y<1){const six=new Date(h.getFullYear(),h.getMonth()+6,h.getDate());if(a<six)return{days:0,start:null,end:null,note:'未滿 6 個月，尚無特休'};const e=ann(1);e.setDate(e.getDate()-1);return{days:3,start:fmtD(six),end:fmtD(e),note:'滿 6 個月'}}
+ if(p.pstart){let s0=pd(p.pstart);const mk=x=>{const e=new Date(x.getFullYear()+1,x.getMonth(),x.getDate());e.setDate(e.getDate()-1);return e};
+  while(s0>a)s0=new Date(s0.getFullYear()-1,s0.getMonth(),s0.getDate());
+  while(mk(s0)<a)s0=new Date(s0.getFullYear()+1,s0.getMonth(),s0.getDate());
+  return{days:lawDays(y),start:fmtD(s0),end:fmtD(mk(s0)),note:''}}
  const e=ann(y+1);e.setDate(e.getDate()-1);return{days:lawDays(y),start:fmtD(ann(y)),end:fmtD(e),note:''}}
 function dayHours(l,q){const a=tm(l.st),b=tm(l.en),single=(l.to||l.from)===l.from;if(a==null||b==null||!single)return 8;
  const s2=tm(q.s2),e1=tm(q.e1),sl=Math.max(0,tm(S.cfg.s2)-s2);if(a<=s2+sl&&b>=e1)return 8;return hrs(a,b,s2,e1)}
@@ -512,14 +516,15 @@ function renderAL(){
   const cus=p.alm==='cus'?`<input type="number" step="0.5" min="0" data-i="${i}" data-f="ald" value="${esc(p.ald??'')}" style="width:64px"> 天 <input type="date" data-i="${i}" data-f="als" value="${esc(p.als||'')}"> ～ <input type="date" data-i="${i}" data-f="ale" value="${esc(p.ale||'')}">`:'<span class="mut">—</span>';
   h+=`<tr><td class="mut">${ix+1}</td><td>${esc(p.no)} ${esc(p.name)}<div class="mut">${esc(p.title)}</div></td><td><input type="date" data-i="${i}" data-f="hire" value="${esc(p.hire||'')}"></td><td style="white-space:nowrap"><input type="number" min="0" max="50" data-i="${i}" data-f="tenY" value="${tY}" style="width:56px"> 年 <input type="number" min="0" max="11" data-i="${i}" data-f="tenM" value="${tM}" style="width:56px"> 月${p.hireEst?'<div class="mut" style="font-size:12px">依年資推算</div>':''}</td>`+
    `<td><select data-i="${i}" data-f="alm"><option value="law" ${p.alm==='law'?'selected':''}>依勞基法</option><option value="cus" ${p.alm==='cus'?'selected':''}>自訂</option></select></td><td>${cus}</td>`+
-   `<td>${f.per.start?f.per.start+' ～ '+f.per.end:'<span class="mut">'+esc(f.per.note)+'</span>'}${p.hireEst&&f.per.start?'<div class="mut" style="font-size:12px">期間為推算；要精確請填到職日或改「自訂」</div>':''}</td><td>${f.per.start?dd(f.ent)+' 天':'—'}</td><td>${f.per.start?`<input type="number" step="0.5" min="0" data-i="${i}" data-f="pre" value="${p.preP===f.per.start&&p.pre?p.pre:''}" placeholder="0" style="width:64px">`:'—'}</td><td>${dd(f.used)} 天</td><td><b style="color:${f.rem<0?'#c0392b':f.rem===0?'var(--mut)':'inherit'}">${f.per.start?dd(f.rem)+' 天':'—'}</b></td><td><button class="g" data-alx="${i}">移出</button></td></tr>`});
+   `<td>${f.per.start?f.per.start+' ～ '+f.per.end:'<span class="mut">'+esc(f.per.note)+'</span>'}${p.hireEst?`<div class="mut" style="font-size:12px;margin-top:4px">年度起日 <input type="date" data-i="${i}" data-f="pstart" value="${esc(p.pstart||'')}" style="width:140px"></div>${p.pstart?'':'<div class="mut" style="font-size:12px">未填起日：期間是推算的，之前的特休不會計入</div>'}`:''}</td><td>${f.per.start?dd(f.ent)+' 天':'—'}</td><td>${f.per.start?`<input type="number" step="0.5" min="0" data-i="${i}" data-f="pre" value="${p.preP===f.per.start&&p.pre?p.pre:''}" placeholder="0" style="width:64px">`:'—'}</td><td>${dd(f.used)} 天</td><td><b style="color:${f.rem<0?'#c0392b':f.rem===0?'var(--mut)':'inherit'}">${f.per.start?dd(f.rem)+' 天':'—'}</b></td><td><button class="g" data-alx="${i}">移出</button></td></tr>`});
  $('#altab').innerHTML=T.length?h:'<tr><td class="mut">尚未加入任何人，請從上方「加入管理」選人。</td></tr>';
  plRender();
 }
 $('#altab').addEventListener('change',e=>{const t=e.target,i=t.dataset.i;if(i==null)return;const f=t.dataset.f,p=S.people[i],asof=$('#al-asof').value||todayStr();
  if(f==='tenY'||f==='tenM'){const tr=t.closest('tr'),Y=Math.max(0,parseInt(tr.querySelector('[data-f=tenY]').value)||0),M=Math.max(0,Math.min(11,parseInt(tr.querySelector('[data-f=tenM]').value)||0)),a=pd(asof);p.hire=fmtD(new Date(a.getFullYear()-Y,a.getMonth()-M,a.getDate()));p.hireEst=true}
  else if(f==='pre'){const per=alPeriod(p,asof);p.pre=Math.max(0,parseFloat(t.value)||0);p.preP=per.start||''}
- else{p[f]=f==='ald'?(parseFloat(t.value)||0):t.value;if(f==='hire')p.hireEst=false}
+ else{p[f]=f==='ald'?(parseFloat(t.value)||0):t.value;if(f==='hire'){p.hireEst=false;p.pstart=''}}
+ if(f!=='pre'&&p.pre){const np=alPeriod(p,asof);p.preP=np.start||''}
  renderAll()});
 $('#altab').addEventListener('click',e=>{const i=e.target.dataset.alx;if(i==null)return;S.people[i].alm='';plSel.delete(S.people[i].no);renderAll()});
 $('#al-addb').onclick=()=>{const p=S.people.find(x=>x.no===$('#al-add').value);if(p){p.alm='law';renderAll()}};
