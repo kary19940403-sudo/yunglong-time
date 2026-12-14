@@ -204,18 +204,23 @@ function sheet(p,y,m,d1,d2){
 
 function months(){const a=S.pr.m1,b=S.pr.m2||a;if(!a)return[];const r=[];let[y,m]=a.split('-').map(Number);const[y2,m2]=b.split('-').map(Number);
  while((y<y2||(y===y2&&m<=m2))&&r.length<36){r.push([y,m]);if(++m>12){m=1;y++}}return r}
-const skipS=new Set();
+const skipS=new Set(),openW=new Set();
 function renderOut(){
  const ps=S.people.filter(p=>p.on),ms=months();let h='';
  let total=0;
  if(S.pr.auto){for(const p of ps)for(const k of pendList(p,tgt())){if(skipS.has(p.no+'|'+k))continue;const[y,m]=k.split('-').map(Number);h+=sheet(p,y,m,0,0);total++}}
  else{for(const[y,m]of ms)for(const p of ps){if(skipS.has(p.no+'|'+y+'-'+pad(m)))continue;h+=sheet(p,y,m,+S.pr.d1||0,+S.pr.d2||0);total++}}
  $('#out').innerHTML=h;$('#cnt').textContent=`共 ${total} 張（${S.pr.auto?'每人月份依「已簽至」計算':ps.length+' 人 × '+ms.length+' 個月'}）`;
- $('#who').innerHTML=ps.length?`<div style="margin-bottom:4px"><b>本次列印：</b>${S.pr.auto?'依各人「已簽至」自動計算，截止 '+lb(tgt()):ms.map(([y,m])=>`${y-1911}年${m}月`).join('、')}</div><div class="mut" style="margin-bottom:6px">要刪減：點 ✕ 移除整個人；點月份標籤＝這個月不印（再點一次恢復）。被移除的人可在「人員」分頁重新勾選。</div>`+
- ps.map((p,ix)=>{const ks=S.pr.auto?pendList(p,tgt()):ms.map(([y,m])=>y+'-'+pad(m));
-  return `<div style="padding:5px 0;border-bottom:1px solid var(--bd)"><button class="g" data-rm="${esc(p.no)}" title="這次不印這個人">✕</button> <span class="mut">${ix+1}.</span> <b>${esc(p.no)} ${esc(p.name)}</b> <span class="mut">${p.co?esc(p.co)+' ':''}${esc(p.dept)} ${esc(p.title)}${p.signed?' · 已簽至'+lb(p.signed):' · 尚無簽到紀錄'}</span><div style="margin:4px 0 0 36px">`+
-  (ks.length?ks.map(k=>{const sk=skipS.has(p.no+'|'+k);return `<span class="chip ${sk?'':'sel'}" data-sk="${esc(p.no)}|${k}" style="${sk?'text-decoration:line-through;opacity:.5':''}">${lb(k)}</span>`}).join(''):'<span class="mut">無需列印</span>')+'</div></div>'}).join('')+
- (skipS.size?`<div class="row"><button class="g" id="skreset">還原全部被排除的月份（${skipS.size}）</button></div>`:''):'<b>⚠️ 尚未勾選任何人員</b>，請到「人員」分頁勾選要列印的人。';
+ const allp=S.people.filter(p=>p.no);
+ const mkKs=p=>S.pr.auto?pendList(p,tgt()):ms.map(([y,m])=>y+'-'+pad(m));
+ const sumTxt=(p,ks)=>{const k2=ks.filter(k=>!skipS.has(p.no+'|'+k)),sk=ks.length-k2.length;return k2.length?lb(k2[0])+(k2.length>1?'～'+lb(k2[k2.length-1]):'')+`（${k2.length} 個月）`+(sk?` · 已排除 ${sk} 個月`:''):(ks.length?'全部月份已排除':'無需列印')};
+ $('#who').innerHTML=allp.length?`<div class="row"><b>本次列印：</b>${S.pr.auto?'依各人「已簽至」自動計算，截止 '+lb(tgt()):ms.map(([y,m])=>`${y-1911}年${m}月`).join('、')}　<span class="mut">已勾選 ${ps.length} / ${allp.length} 人</span> <button class="g" id="wall">全選</button><button class="g" id="wnone">全不選</button></div><div class="mut" style="margin-bottom:6px">勾選＝這次要印的人（先簽誰就勾誰）；✕ 也是取消勾選；點月份那一行可展開，個別排除某個月（再點一次恢復）。</div>`+
+ (ps.length?'':'<div style="margin:6px 0"><b>⚠️ 尚未勾選任何人員</b>，請在下方勾選要列印的人。</div>')+
+ allp.map((p,ix)=>{const ks=mkKs(p),on=!!p.on;
+  return `<div style="padding:6px 0;border-bottom:1px solid var(--bd);${on?'':'opacity:.55'}"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label style="cursor:pointer"><input type="checkbox" data-pk="${esc(p.no)}" ${on?'checked':''} style="width:auto;min-width:0"> <span class="mut">${ix+1}.</span> <b>${esc(p.no)} ${esc(p.name)}</b></label> <span class="mut">${p.co?esc(p.co)+' ':''}${esc(p.dept)} ${esc(p.title)}${p.signed?' · 已簽至'+lb(p.signed):' · 尚無簽到紀錄'}</span>${on?` <button class="g" data-rm="${esc(p.no)}" title="這次不印這個人">✕</button>`:''}</div>`+
+  `<details data-wk="${esc(p.no)}" ${openW.has(p.no)?'open':''} style="margin:3px 0 0 26px"><summary class="mut">${sumTxt(p,ks)}</summary><div style="margin-top:4px">`+
+  (ks.length?ks.map(k=>{const sk=skipS.has(p.no+'|'+k);return `<span class="chip ${sk?'':'sel'}" data-sk="${esc(p.no)}|${k}" style="${sk?'text-decoration:line-through;opacity:.5':''}">${lb(k)}</span>`}).join(''):'<span class="mut">無需列印</span>')+'</div></details></div>'}).join('')+
+ (skipS.size?`<div class="row"><button class="g" id="skreset">還原全部被排除的月份（${skipS.size}）</button></div>`:''):'<b>尚無人員</b>，請先到「人員」分頁新增。';
 }
 
 const nm=x=>{const m=String(x||'').match(/(\d{2,4})\s*[-\/年.]\s*(\d{1,2})/);if(!m)return'';let y=+m[1];if(y<1911)y+=1911;return y+'-'+pad(+m[2])};
@@ -226,17 +231,25 @@ function pendList(p,to){const r=[];let k=p.signed?nx(p.signed):(S.pr.m1||to);whi
 function pendTxt(p){const pl=pendList(p,tgt());return p.signed?(pl.length?lb(pl[0])+'起，共 '+pl.length+' 個月':'✓ 已到位'):'未設定'}
 function rngTxt(p){const pl=pendList(p,tgt());return ' → '+(pl.length?lb(pl[0])+(pl.length>1?'～'+lb(pl[pl.length-1]):''):'無需列印')}
 let remM=(()=>{const n=new Date();return n.getFullYear()+'-'+pad(n.getMonth()+1)})();
+const remOff=new Set();
 function renderRemind(){
- const lbl=`${+remM.slice(0,4)-1911}年${+remM.slice(5)}月`,ps=S.people.filter(p=>p.no),miss=ps.filter(p=>!p.signed||p.signed<remM);
+ const lbl=`${+remM.slice(0,4)-1911}年${+remM.slice(5)}月`,ps=S.people.filter(p=>p.no),miss=ps.filter(p=>!p.signed||p.signed<remM),sel=miss.filter(p=>!remOff.has(p.no));
  let h=`<div class="row"><b>🔔 簽到提醒</b> 檢查月份 <input type="month" id="rmm" value="${remM}"></div>`;
  if(!ps.length)h+='<div class="mut">尚無人員，請先到「人員」分頁新增。</div>';
  else if(!miss.length)h+=`<div>✅ ${lbl}所有人（${ps.length} 人）都已簽到。</div>`;
- else h+=`<div>⚠️ ${lbl}還有 <b>${miss.length}</b> 人尚未簽到：</div><div style="line-height:1.9">`+miss.map(p=>`<span style="display:inline-block;border:1px solid var(--bd);border-radius:12px;padding:0 10px;margin:2px 4px 2px 0">${esc(p.name||p.no)}${p.co?'（'+esc(p.co)+'）':''} <span class="mut">${p.signed?'已簽至'+lb(p.signed)+'・待 '+pendList(p,remM).length+' 個月':'無紀錄'}</span></span>`).join('')+`</div><div class="row"><button class="b" id="rgo">選取這些人並前往列印</button></div>`;
+ else h+=`<div>⚠️ ${lbl}還有 <b>${miss.length}</b> 人尚未簽到：<span class="mut">點人名選取／取消，深色＝這次要印</span></div><div style="line-height:1.9;margin-top:4px">`+
+  miss.map(p=>`<span class="chip ${remOff.has(p.no)?'':'sel'}" data-rp="${esc(p.no)}">${esc(p.name||p.no)}${p.co?'（'+esc(p.co)+'）':''} <span style="opacity:.8;font-size:12px">${p.signed?'已簽至'+lb(p.signed)+'・待 '+pendList(p,remM).length+' 個月':'無紀錄'}</span></span>`).join('')+
+  `</div><div class="row"><button class="g" id="rall">全選</button><button class="g" id="rnone">全不選</button><button class="b" id="rgo" ${sel.length?'':'disabled'}>前往列印已選的 ${sel.length} 人</button></div>`;
  $('#remind').innerHTML=h;
 }
-$('#remind').addEventListener('change',e=>{if(e.target.id==='rmm'&&e.target.value){remM=e.target.value;renderRemind()}});
-$('#remind').addEventListener('click',e=>{if(e.target.id!=='rgo')return;
- S.people.forEach(p=>p.on=!!p.no&&(!p.signed||p.signed<remM));S.pr.m1=S.pr.m2=remM;S.pr.auto=true;$('#auto').checked=true;
+$('#remind').addEventListener('change',e=>{if(e.target.id==='rmm'&&e.target.value){remM=e.target.value;remOff.clear();renderRemind()}});
+$('#remind').addEventListener('click',e=>{const t=e.target,rp=t.closest&&t.closest('[data-rp]');
+ if(rp){const n=rp.dataset.rp;remOff.has(n)?remOff.delete(n):remOff.add(n);renderRemind();return}
+ if(t.id==='rall'){remOff.clear();renderRemind();return}
+ if(t.id==='rnone'){S.people.forEach(p=>remOff.add(p.no));renderRemind();return}
+ if(t.id!=='rgo')return;
+ const sel=new Set(S.people.filter(p=>p.no&&(!p.signed||p.signed<remM)&&!remOff.has(p.no)).map(p=>p.no));
+ S.people.forEach(p=>p.on=sel.has(p.no));S.pr.m1=S.pr.m2=remM;S.pr.auto=true;$('#auto').checked=true;
  $('#m1').value=$('#m2').value=remM;renderAll();tab('print')});
 function renderPeople(){
  let h='<tr><th>#</th><th>列印</th><th>員工編號</th><th>姓名</th><th>公司</th><th>部門</th><th>職位</th><th>班別</th><th>已簽至（月）</th><th>待簽</th><th>雙掛：主要員編</th><th></th></tr>';
@@ -469,7 +482,11 @@ $('#prt').onclick=()=>{renderOut();window.print()};
 $('#who').addEventListener('click',e=>{const r=e.target.dataset.rm;
  if(r){const p=S.people.find(x=>x.no===r);if(p){p.on=false;renderAll()}return}
  const k=e.target.dataset.sk;if(k){skipS.has(k)?skipS.delete(k):skipS.add(k);renderOut();return}
- if(e.target.id==='skreset'){skipS.clear();renderOut()}});
+ if(e.target.id==='skreset'){skipS.clear();renderOut();return}
+ if(e.target.id==='wall'){S.people.forEach(p=>p.on=true);renderAll();return}
+ if(e.target.id==='wnone'){S.people.forEach(p=>p.on=false);renderAll()}});
+$('#who').addEventListener('change',e=>{const n=e.target.dataset.pk;if(!n)return;const p=S.people.find(x=>x.no===n);if(p){p.on=e.target.checked;renderAll()}});
+$('#who').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.wk!=null)d.open?openW.add(d.dataset.wk):openW.delete(d.dataset.wk)},true);
 $('#auto').onchange=e=>{S.pr.auto=e.target.checked;renderAll()};
 $('#bshset').onclick=()=>{const ps=S.people.filter(p=>p.on);if(!ps.length){alert('請先勾選要設定的人');return}ps.forEach(p=>p.shift=$('#bsh').value);renderAll()};
 $('#bset').onclick=()=>{const v=$('#bm').value,ps=S.people.filter(p=>p.on);if(!v||!ps.length){alert('請先選月份，並勾選要設定的人');return}ps.forEach(p=>p.signed=v);renderAll()};
