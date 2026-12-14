@@ -3,36 +3,53 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>簽到表產生器</title>
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f5f6f8;--card:#fff;--tx:#1d2330;--mut:#6a7385;--bd:#d5d9e2;--ac:#3a5a9b;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a21;--card:#222733;--tx:#e8ebf2;--mut:#98a1b5;--bd:#3a4152;--ac:#7f9fe0;color-scheme:dark}}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f7f9;--card:#fff;--tx:#1f2937;--mut:#6b7280;--bd:#e5e7eb;--ac:#3a5a9b;--soft:#eef2f9;--tabbg:#e9ecf1;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171d;--card:#1e232c;--tx:#e6e9ef;--mut:#9aa3b5;--bd:#303644;--ac:#7f9fe0;--soft:#262c38;--tabbg:#262c38;color-scheme:dark}}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
-.ui{max-width:1000px;margin:0 auto;padding:16px}
-h1{font-size:20px;margin:0 0 12px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.tabs button{padding:8px 14px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:8px;cursor:pointer}
-.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:12px}
-.card h2{font-size:15px;margin:0 0 8px}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.ui{max-width:980px;margin:0 auto;padding:14px 16px 40px}
+.hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+h1{font-size:17px;margin:0;font-weight:700}
+#cloudbar{margin:0 0 0 auto!important;font-size:12px}
+.tabs{display:flex;gap:2px;background:var(--tabbg);padding:3px;border-radius:10px;width:fit-content;max-width:100%;overflow-x:auto;margin-bottom:12px}
+.tabs button{padding:6px 16px;border:0;background:transparent;color:var(--mut);border-radius:8px;cursor:pointer;font:inherit;white-space:nowrap}
+.tabs button.on{background:var(--card);color:var(--tx);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+#remind{padding:10px 16px}
+.card h2{font-size:14px;font-weight:600;margin:0 0 10px}
 .mut{color:var(--mut);font-size:12px}
-input,select,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:5px 7px;max-width:100%}
-textarea{width:100%;min-height:80px}
-button.b{padding:6px 12px;border-radius:6px;border:1px solid var(--ac);background:var(--ac);color:#fff;cursor:pointer}
-button.g{padding:5px 10px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+input,select,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:4px 8px;max-width:100%;min-height:30px}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px var(--soft)}
+input[type=checkbox]{min-height:0;accent-color:var(--ac)}
+textarea{width:100%;min-height:72px}
+button{font:inherit}
+button.b{padding:5px 14px;border-radius:8px;border:1px solid var(--ac);background:var(--ac);color:#fff;cursor:pointer}
+button.b:disabled{opacity:.45;cursor:default}
+button.g{padding:4px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.g:hover{background:var(--soft)}
+button.danger{color:#b91c1c;border-color:transparent;background:transparent}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}.bar h2{margin:0}.sp{flex:1}
 .sc{overflow-x:auto}
-table.l{border-collapse:collapse;width:100%}
-table.l th,table.l td{border-bottom:1px solid var(--bd);padding:4px;text-align:left;white-space:nowrap}
-table.l input{width:100%;min-width:70px}
+table.l{border-collapse:collapse;width:100%;font-size:13px}
+table.l th{font-weight:500;color:var(--mut);font-size:12px;text-align:left;padding:4px 6px;border-bottom:1px solid var(--bd);white-space:nowrap}
+table.l td{padding:2px 6px;border-bottom:1px solid var(--bd);white-space:nowrap}
+table.l tr:hover td{background:var(--soft)}
+table.l input,table.l select{width:100%;min-width:64px;border-color:transparent;background:transparent;padding:3px 6px}
+table.l input:hover,table.l select:hover{border-color:var(--bd)}
+table.l input[type=checkbox]{width:auto;min-width:0}
+#ptab.hideadv tr>:nth-child(5),#ptab.hideadv tr>:nth-child(8),#ptab.hideadv tr>:nth-child(11){display:none}
 .pane{display:none}.pane.on{display:block}
+details>summary{cursor:pointer}
+.card>details>summary{font-weight:600;font-size:14px}
+details.sub{margin:8px 0}details.sub>summary{color:var(--mut);font-size:12px}
 .cal{display:grid;grid-template-columns:repeat(7,38px);gap:3px;margin:6px 0}
 .cal b{text-align:center;font-size:12px;color:var(--mut)}
 .cal button{padding:5px 0;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:6px;cursor:pointer}
 .cal button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 .chip{display:inline-block;border:1px solid var(--bd);border-radius:12px;padding:0 8px;margin:2px 3px 2px 0;cursor:pointer}
 .chip.sel{background:var(--ac);color:#fff;border-color:var(--ac)}
-details>summary{cursor:pointer}
 /* sheets */
 .sheets{max-width:760px;margin:0 auto 40px;padding:0 8px}
 .sheet,.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -57,32 +74,36 @@ details>summary{cursor:pointer}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script></head><body>
 <div class="ui">
-<h1>🗓️ 簽到表產生器</h1>
-<div class="row" id="cloudbar" style="display:none"><span id="cstat" class="mut"></span><button class="g" id="cin">Google 登入雲端同步</button><button class="g" id="cout" style="display:none">登出</button></div>
-<div class="card" id="remind"></div>
+<div class="hd"><h1>簽到表產生器</h1><div class="row" id="cloudbar" style="display:none"><span id="cstat" class="mut"></span><button class="g" id="cin">Google 登入雲端同步</button><button class="g" id="cout" style="display:none">登出</button></div></div>
 <div class="tabs" id="tabs"></div>
+<div class="card" id="remind"></div>
 
 <div class="pane" id="p-people">
- <div class="card"><h2>人員名單（勾選＝列印）</h2>
-  <div id="pcnt" style="margin-bottom:6px"></div>
+ <div class="card">
+  <div class="bar"><h2>人員名單</h2><span class="mut" id="pcnt"></span><span class="sp"></span>
+   <label class="mut"><input type="checkbox" id="advcb"> 顯示公司／班別／雙掛欄位</label>
+   <button class="g" id="allOn">全選</button><button class="g" id="allOff">全不選</button><button class="b" id="addP">＋ 新增人員</button></div>
   <div class="sc"><table class="l" id="ptab"></table></div>
-  <div class="row"><button class="b" id="addP">＋ 新增人員</button><button class="g" id="allOn">全選</button><button class="g" id="allOff">全不選</button> <span class="mut">批次：已勾選的人「已簽至」設為</span> <input type="month" id="bm"><button class="g" id="bset">套用</button> <span class="mut">批次：已勾選的人班別設為</span> <select id="bsh"><option value="">8:30–17:30</option><option value="B">8:00–17:00</option></select><button class="g" id="bshset">套用班別</button></div>
+  <details class="sub"><summary>批次工具（套用到已勾選的人）</summary>
+   <div class="row"><span class="mut">已簽至設為</span> <input type="month" id="bm"><button class="g" id="bset">套用</button>
+    <span class="mut" style="margin-left:12px">班別設為</span> <select id="bsh"><option value="">8:30–17:30</option><option value="B">8:00–17:00</option></select><button class="g" id="bshset">套用班別</button></div>
+  </details>
  </div>
- <div class="card"><h2>批次匯入</h2>
-  <div class="mut">從 Excel 複製貼上，每行一人，欄位順序：員工編號、姓名、部門、職位、已簽至月份（選填，如 2026/8 或 115/8）、雙掛的主要員編（選填）、公司（選填）、班別（選填，填 8:00-17:00 代表 8 點上班）、到職日（選填）；Tab 或逗號分隔</div>
-  <textarea id="imp" placeholder="Y3101	羅濟偉	苗栗工廠	廠長&#10;Y4003	洪萬億	設計部	經理"></textarea>
-  <div class="row"><button class="b" id="doImp">匯入（同編號會覆蓋）</button></div>
- </div>
- <div class="card"><h2>資料備份</h2>
-  <div class="mut">資料存在這個瀏覽器裡。換電腦或清除瀏覽資料前，請先複製備份文字。</div>
+ <div class="card"><details><summary>批次匯入名單（從 Excel 貼上）</summary>
+  <div class="mut" style="margin:8px 0">每行一人，Tab 或逗號分隔。欄位順序：員工編號、姓名、部門、職位，之後選填：已簽至月份（如 2026/8 或 115/8）、雙掛的主要員編、公司、班別（填 8:00-17:00 代表 8 點上班）、到職日。同員編會覆蓋。</div>
+  <textarea id="imp" placeholder="Y3101&#9;羅濟偉&#9;苗栗工廠&#9;廠長&#10;Y4003&#9;洪萬億&#9;設計部&#9;經理"></textarea>
+  <div class="row"><button class="b" id="doImp">匯入</button></div>
+ </details></div>
+ <div class="card"><details><summary>資料備份</summary>
+  <div class="mut" style="margin:8px 0">資料存在這個瀏覽器裡。換電腦或清除瀏覽資料前，請先複製備份文字。</div>
   <div class="row"><button class="g" id="exp">產生備份文字</button><button class="g" id="rest">從下方文字還原</button></div>
   <textarea id="bak"></textarea>
- </div>
+ </details></div>
 </div>
 
 <div class="pane" id="p-leave">
- <div class="card"><details id="impd"><summary style="font-size:15px;font-weight:700">📥 從請假明細表匯入（xlsx／csv）</summary>
-  <div class="mut" style="margin:6px 0">直接選 HR 系統匯出的「請假明細表」。一天內的部分時段會自動寫上「請到什麼時候、假別、時數」；多天請假會拆成整天與頭尾半天；天災假會合併成一筆全體假。重複匯入同一份檔案不會重複新增。</div>
+ <div class="card"><details id="impd"><summary>📥 從請假明細表匯入（xlsx／csv）</summary>
+  <div class="mut" style="margin:8px 0">選 HR 系統匯出的「請假明細表」。部分時段請假會自動寫上到什麼時候；多天請假拆成整天與頭尾半天；天災假合併成一筆全體假。重複匯入同一份不會重複新增。</div>
   <div class="row"><input type="file" id="xf" accept=".xlsx,.xls,.csv"></div>
   <div class="row"><label><input type="checkbox" id="x-ok" checked> 只匯入「已核准」</label> <label><input type="checkbox" id="x-add"> 名單沒有的人自動新增</label> <label><input type="checkbox" id="x-why"> 請假原因也印在備註（天災假一律會印）</label></div>
   <div id="xsum" style="margin:8px 0"></div>
@@ -90,75 +111,77 @@ details>summary{cursor:pointer}
   <div class="row"><button class="b" id="xgo" style="display:none">確認匯入</button></div>
  </details></div>
  <div class="card"><h2 id="lh">新增請假</h2>
-  <div class="row">人員 <select id="lp"></select>
-   假別 <select id="lt"><option>特休</option><option>病假</option><option>事假</option><option>公假</option><option>出差</option><option>天災假</option><option>完休獎勵假</option><option>補休</option><option>婚假</option><option>喪假</option><option>其他</option></select> <input id="lt2" placeholder="請輸入假別名稱" size="14" style="display:none"></div>
-  <div class="row">日期 <input type="date" id="lf"> 至 <input type="date" id="lto"> <span class="mut">（單日可留空）</span></div>
-  <div class="mut" style="margin-top:10px">或一次挑選多個不連續日期（例如同一個人請了很多次，同一個假別與時間）：</div>
-  <div class="row">月份 <input type="month" id="cm"></div>
-  <div id="cal"></div>
-  <textarea id="pd" style="min-height:44px" placeholder="也可以貼上日期，用換行或逗號分隔，例如：3/2, 3/9, 2026-04-01（沒寫年份會用上面選的月份的年份）"></textarea>
-  <div id="selc" style="margin:6px 0"></div>
-  <div class="row">時間 <input type="time" id="ls"> 至 <input type="time" id="le"> <span class="mut">（預設為整天；請部分時段再改時間）</span></div>
-  <div class="row">備註 <input id="ln" size="30" placeholder="選填，會印在簽到表備註欄"></div>
-  <div class="mut">規則：從上班前請到某時（如 08:30–10:30）→ 上班打卡約在 10:30 前 1–5 分鐘；請到下班（如 14:00–17:30）→ 下班打卡約在 14:00 後 1–5 分鐘；中間時段只在備註註明。多日請假一律視為整天。</div>
+  <div class="row">人員 <select id="lp"></select> 假別 <select id="lt"><option>特休</option><option>病假</option><option>事假</option><option>公假</option><option>出差</option><option>天災假</option><option>完休獎勵假</option><option>補休</option><option>婚假</option><option>喪假</option><option>其他</option></select> <input id="lt2" placeholder="請輸入假別名稱" size="14" style="display:none"></div>
+  <div class="row">日期 <input type="date" id="lf"> 至 <input type="date" id="lto"> <span class="mut">單日可留空</span></div>
+  <div class="row">時間 <input type="time" id="ls"> 至 <input type="time" id="le"> <span class="mut">預設整天</span> <span style="margin-left:12px">備註</span> <input id="ln" size="24" placeholder="選填，印在簽到表備註欄"></div>
+  <details class="sub" id="multid"><summary>一次挑選多個不連續日期</summary>
+   <div class="row">月份 <input type="month" id="cm"></div>
+   <div id="cal"></div>
+   <textarea id="pd" style="min-height:44px" placeholder="也可以貼上日期，用換行或逗號分隔，例如：3/2, 3/9, 2026-04-01（沒寫年份會用上面選的月份的年份）"></textarea>
+   <div id="selc" style="margin:6px 0"></div>
+  </details>
+  <details class="sub"><summary>打卡時間規則</summary>
+   <div class="mut">從上班前請到某時（如 08:30–10:30）→ 上班打卡約在 10:30 前 1–5 分鐘；請到下班（如 14:00–17:30）→ 下班打卡約在 14:00 後 1–5 分鐘；中間時段只在備註註明；多日請假一律視為整天。</div>
+  </details>
   <div class="row"><button class="b" id="addL">加入</button><button class="g" id="cancelL" style="display:none">取消編輯</button></div>
  </div>
- <div class="card"><details id="evd"><summary id="evh" style="font-size:15px;font-weight:700">📣 全體／分區假（天災假、完休獎勵假⋯）</summary>
-  <div class="mut">一次套用給很多人，之後可以隨時編輯：點名單增減人員、改日期，不用一個一個改。</div>
-  <div class="row">假別 <select id="et"></select> <input id="et2" placeholder="請輸入假別名稱" size="14" style="display:none"> 日期 <input type="date" id="ef"> 至 <input type="date" id="eto"> 時間 <input type="time" id="es"> 至 <input type="time" id="ee"> <span class="mut">（預設為整天）</span></div>
-  <div class="row">備註 <input id="en" size="30" placeholder="會印在簽到表備註欄，例如：颱風停班"> <span id="enq"><button class="g" data-nt="颱風停班">颱風</button> <button class="g" data-nt="地震">地震</button> <button class="g" data-nt="豪雨">豪雨</button> <button class="g" data-nt="淹水">淹水</button></span></div>
-  <div class="row"><span class="mut">快速選取（可切換）：</span><span id="eq"></span></div>
-  <div class="mut">下方點人名＝選取／取消，深色代表會放假：</div>
+ <div class="card"><details id="evd"><summary id="evh">📣 全體／分區假（天災假、完休獎勵假⋯）</summary>
+  <div class="mut" style="margin:8px 0">一次套用給很多人，之後可以隨時編輯：點名單增減人員、改日期。</div>
+  <div class="row">假別 <select id="et"></select> <input id="et2" placeholder="請輸入假別名稱" size="14" style="display:none"> 日期 <input type="date" id="ef"> 至 <input type="date" id="eto"></div>
+  <div class="row">時間 <input type="time" id="es"> 至 <input type="time" id="ee"> <span class="mut">預設整天</span></div>
+  <div class="row">備註 <input id="en" size="26" placeholder="印在備註欄，例如：颱風停班"> <span id="enq"><button class="g" data-nt="颱風停班">颱風</button> <button class="g" data-nt="地震">地震</button> <button class="g" data-nt="豪雨">豪雨</button> <button class="g" data-nt="淹水">淹水</button></span></div>
+  <div class="row"><span class="mut">快速選取：</span><span id="eq"></span></div>
+  <div class="mut">點人名＝選取／取消，深色代表會放假：</div>
   <div id="ep" style="line-height:2"></div>
   <div class="row"><button class="b" id="eadd">加入</button><button class="g" id="ecancel" style="display:none">取消編輯</button><span class="mut" id="ecnt"></span></div>
  </details></div>
- <div class="card"><h2>全體／分區假紀錄</h2><div class="row"><button class="g" id="eopen">全部展開</button><button class="g" id="eshut">全部收合</button></div><div id="elist"></div></div>
- <div class="card"><h2>個人請假紀錄</h2>
-  <div class="row">篩選 <select id="lfp"></select> 月份 <input type="month" id="lfm"> <button class="g" id="lfc">清除篩選</button> <button class="g" id="lopen">全部展開</button><button class="g" id="lshut">全部收合</button> <button class="g" id="ldall">刪除目前篩選的全部請假</button></div>
+ <div class="card"><div class="bar"><h2>全體／分區假紀錄</h2><span class="sp"></span><button class="g" id="eopen">展開</button><button class="g" id="eshut">收合</button></div><div id="elist"></div></div>
+ <div class="card"><div class="bar"><h2>個人請假紀錄</h2><span class="sp"></span><button class="g" id="lopen">展開</button><button class="g" id="lshut">收合</button></div>
+  <div class="row">篩選 <select id="lfp"></select> <input type="month" id="lfm"> <button class="g" id="lfc">清除</button><span class="sp"></span><button class="g danger" id="ldall">刪除目前篩選的全部請假</button></div>
   <div id="ltab"></div></div>
 </div>
 
 <div class="pane" id="p-al">
- <div class="card"><h2>特休管理</h2>
-  <div class="mut">只管理需要追蹤特休的人（不是每個人都要）。「依勞基法」會用到職日算年資與天數；「自訂」可以直接指定天數與期間。已休天數會自動從「特休」請假紀錄累計（含匯入的）。</div>
-  <div class="row">查詢日期 <input type="date" id="al-asof"> <span class="mut">（看這一天所在的特休年度）</span></div>
-  <div class="row">加入管理 <select id="al-add"></select> <button class="g" id="al-addb">加入</button></div>
+ <div class="card"><div class="bar"><h2>特休管理</h2><span class="sp"></span><span class="mut">查詢日期</span><input type="date" id="al-asof"></div>
+  <div class="row"><select id="al-add"></select> <button class="g" id="al-addb">＋ 加入管理</button></div>
   <div class="sc"><table class="l" id="altab"></table></div>
+  <details class="sub"><summary>說明</summary><div class="mut">只管理需要追蹤特休的人。「依勞基法」會用到職日算年資與天數；「自訂」可以直接指定天數與期間。已休天數自動從「特休」請假紀錄累計（含匯入的），半天依時數換算。</div></details>
  </div>
- <div class="card"><h2>🗓️ 排特休（自動建議日期）</h2>
-  <div class="mut">依剩餘天數自動排出建議日期，可以讓幾個人「一起休」或「分開休」（日期不重疊）。排出來只是建議，確認後才會加入請假；請以員工實際休假或雙方同意排定的日期為準，簽到表應與實際情形一致。</div>
-  <div class="row">對象（可複選）：</div><div id="pl-who" style="line-height:2"></div>
+ <div class="card"><details><summary>🗓️ 排特休（自動建議日期）</summary>
+  <div class="mut" style="margin:8px 0">依剩餘天數自動排出建議日期，可以讓幾個人「一起休」或「分開休」（日期不重疊）。排出來只是建議，確認後才會加入請假；請以員工實際休假或雙方同意排定的日期為準，簽到表應與實際情形一致。</div>
+  <div class="mut">對象（可複選）</div><div id="pl-who" style="line-height:2"></div>
   <div class="row">方式 <select id="pl-mode"><option value="together">一起休（同一天）</option><option value="apart">分開休（日期不重疊）</option></select>
    每次連續 <select id="pl-blk"><option>1</option><option>2</option><option selected>3</option><option>5</option></select> 天
    總天數 <input type="number" id="pl-days" min="1" style="width:80px" placeholder="預設＝剩餘"></div>
-  <div class="row">期間 <input type="date" id="pl-from"> ～ <input type="date" id="pl-to"> <span class="mut">（空白＝從今天到本年度結束）</span></div>
+  <div class="row">期間 <input type="date" id="pl-from"> ～ <input type="date" id="pl-to"> <span class="mut">空白＝從今天到本年度結束</span></div>
   <div class="row"><button class="b" id="pl-gen">產生建議</button><button class="g" id="pl-re">換一組</button><button class="b" id="pl-ok" style="display:none">確認加入請假</button></div>
   <div id="pl-out" style="margin-top:8px"></div>
- </div>
+ </details></div>
 </div>
+
 <div class="pane" id="p-set">
  <div class="card"><h2>打卡時間範圍</h2>
   <div class="row">表單標題 <input id="c-title" size="10"></div>
-  <div class="row"><b>一般班 8:30–17:30</b>　上班 <input type="time" id="c-s1"> ～ <input type="time" id="c-s2">　下班 <input type="time" id="c-e1"> ～ <input type="time" id="c-e2"></div>
-  <div class="row"><b>早班 8:00–17:00</b>　上班 <input type="time" id="b-s1"> ～ <input type="time" id="b-s2">　下班 <input type="time" id="b-e1"> ～ <input type="time" id="b-e2"> <span class="mut">（在人員分頁選每個人的班別）</span></div>
-  <div class="row"><label><input type="checkbox" id="c-showh"> 部分時段請假的備註加上時數（開：「請特休至10:00（2小時）」；關：「請特休至10:00」）</label></div>
-  <div class="row"><button class="g" id="reroll">🎲 重新隨機（換一組時間）</button><span class="mut">同樣設定下，時間是固定的，重印不會變；按此鈕才會重抽。</span></div>
+  <div class="row"><b>一般班 8:30–17:30</b> 上班 <input type="time" id="c-s1"> ～ <input type="time" id="c-s2"> 下班 <input type="time" id="c-e1"> ～ <input type="time" id="c-e2"></div>
+  <div class="row"><b>早班 8:00–17:00</b> 上班 <input type="time" id="b-s1"> ～ <input type="time" id="b-s2"> 下班 <input type="time" id="b-e1"> ～ <input type="time" id="b-e2"> <span class="mut">在人員分頁選每個人的班別</span></div>
+  <div class="row"><label><input type="checkbox" id="c-showh"> 部分時段請假的備註加上時數</label> <span class="mut">開：「請特休至10:00（2小時）」；關：「請特休至10:00」</span></div>
+  <div class="row"><button class="g" id="reroll">🎲 重新隨機（換一組時間）</button><span class="mut">同樣設定下時間是固定的，重印不會變。</span></div>
  </div>
- <div class="card"><h2>國定假日（平日）</h2>
-  <div class="mut">一行一個日期（YYYY-MM-DD）。預設為 2026 年平日放假日，請對照人事行政總處公告確認並自行增減。</div>
-  <textarea id="hol"></textarea></div>
- <div class="card"><h2>補班日（週末要上班）</h2><textarea id="wk" placeholder="例如 2026-02-07"></textarea></div>
+ <div class="card"><details><summary>國定假日與補班日</summary>
+  <div class="mut" style="margin:8px 0">國定假日（平日放假）：一行一個日期（YYYY-MM-DD）。預設為 2026 年，請對照人事行政總處公告確認並自行增減。</div>
+  <textarea id="hol"></textarea>
+  <div class="mut" style="margin:8px 0 4px">補班日（週末要上班）</div>
+  <textarea id="wk" placeholder="例如 2026-02-07"></textarea>
+ </details></div>
 </div>
 
 <div class="pane" id="p-print">
  <div class="card"><h2>列印範圍</h2>
-  <div class="row">年月 <input type="month" id="m1"> 至 <input type="month" id="m2"></div>
-  <div class="row"><label><input type="checkbox" id="auto"> 依每個人「已簽至」的下一個月起算，印到上方「至」那個月（每人簽到月份不同時用這個）</label></div>
-  <div class="row">日期（選填）第 <input type="number" id="d1" min="1" max="31" style="width:60px"> 日 至 第 <input type="number" id="d2" min="1" max="31" style="width:60px"> 日 <span class="mut">空白＝整個月</span></div>
-  <div class="row"><button class="b" id="prt">🖨️ 列印 / 存成 PDF</button><span class="mut" id="cnt"></span></div>
-  <div class="row"><button class="g" id="pend">只選「尚未簽到這個月」的人</button><button class="g" id="mark">✅ 印完了：把所選人員標記為「已簽至」迄月</button></div>
+  <div class="row">年月 <input type="month" id="m1"> 至 <input type="month" id="m2"> <label style="margin-left:8px"><input type="checkbox" id="auto"> 依每人「已簽至」自動算月份</label></div>
+  <details class="sub"><summary>只印部分日期</summary><div class="row">第 <input type="number" id="d1" min="1" max="31" style="width:60px"> 日 至 第 <input type="number" id="d2" min="1" max="31" style="width:60px"> 日 <span class="mut">空白＝整個月</span></div></details>
+  <div class="row"><button class="b" id="prt">🖨️ 列印 / 存成 PDF</button><span class="mut" id="cnt"></span><span class="sp"></span><button class="g" id="pend">只選「尚未簽到」的人</button><button class="g" id="mark">✅ 印完了：標記已簽至</button></div>
   <div id="who" style="margin:8px 0;line-height:1.9"></div>
-  <div class="mut">每人每月一頁，順序為月份 → 人員。實際版面在本頁最下方預覽，每張表右上方都有姓名與員編。印表時在列印視窗取消「頁首頁尾」會更乾淨。</div>
+  <div class="mut">每人每月一頁，預覽在頁面最下方。列印時在視窗取消「頁首頁尾」會更乾淨。</div>
  </div>
 </div>
 </div>
@@ -249,17 +272,19 @@ function pendList(p,to){const r=[];let k=p.signed?nx(p.signed):(S.pr.m1||to);whi
 function pendTxt(p){const pl=pendList(p,tgt());return p.signed?(pl.length?lb(pl[0])+'起，共 '+pl.length+' 個月':'✓ 已到位'):'未設定'}
 function rngTxt(p){const pl=pendList(p,tgt());return ' → '+(pl.length?lb(pl[0])+(pl.length>1?'～'+lb(pl[pl.length-1]):''):'無需列印')}
 let remM=(()=>{const n=new Date();return n.getFullYear()+'-'+pad(n.getMonth()+1)})();
-const remOff=new Set();
+const remOff=new Set();let remOpen=false;
 function renderRemind(){
  const lbl=`${+remM.slice(0,4)-1911}年${+remM.slice(5)}月`,ps=S.people.filter(p=>p.no),miss=ps.filter(p=>!p.signed||p.signed<remM),sel=miss.filter(p=>!remOff.has(p.no));
- let h=`<div class="row"><b>🔔 簽到提醒</b> 檢查月份 <input type="month" id="rmm" value="${remM}"></div>`;
+ let h=`<div class="row">檢查月份 <input type="month" id="rmm" value="${remM}"></div>`;
  if(!ps.length)h+='<div class="mut">尚無人員，請先到「人員」分頁新增。</div>';
  else if(!miss.length)h+=`<div>✅ ${lbl}所有人（${ps.length} 人）都已簽到。</div>`;
  else h+=`<div>⚠️ ${lbl}還有 <b>${miss.length}</b> 人尚未簽到：<span class="mut">點人名選取／取消，深色＝這次要印</span></div><div style="line-height:1.9;margin-top:4px">`+
   miss.map(p=>`<span class="chip ${remOff.has(p.no)?'':'sel'}" data-rp="${esc(p.no)}">${esc(p.name||p.no)}${p.co?'（'+esc(p.co)+'）':''} <span style="opacity:.8;font-size:12px">${p.signed?'已簽至'+lb(p.signed)+'・待 '+pendList(p,remM).length+' 個月':'無紀錄'}</span></span>`).join('')+
   `</div><div class="row"><button class="g" id="rall">全選</button><button class="g" id="rnone">全不選</button><button class="b" id="rgo" ${sel.length?'':'disabled'}>前往列印已選的 ${sel.length} 人</button></div>`;
- $('#remind').innerHTML=h;
+ const head=`<b>🔔 簽到提醒</b> <span class="mut">${lbl}</span> `+(ps.length?(miss.length?`<b style="color:#b45309">${miss.length} 人尚未簽到</b>`:'<span style="color:#15803d">✓ 全部已簽到</span>'):'');
+ $('#remind').innerHTML=`<details ${remOpen?'open':''}><summary>${head}</summary><div style="margin-top:6px">${h}</div></details>`;
 }
+$('#remind').addEventListener('toggle',e=>{remOpen=e.target.open},true);
 $('#remind').addEventListener('change',e=>{if(e.target.id==='rmm'&&e.target.value){remM=e.target.value;remOff.clear();renderRemind()}});
 $('#remind').addEventListener('click',e=>{const t=e.target,rp=t.closest&&t.closest('[data-rp]');
  if(rp){const n=rp.dataset.rp;remOff.has(n)?remOff.delete(n):remOff.add(n);renderRemind();return}
@@ -274,7 +299,7 @@ function renderPeople(){
  S.people.forEach((p,i)=>{h+=`<tr><td class="mut">${i+1}</td><td><input type="checkbox" data-i="${i}" data-f="on" ${p.on?'checked':''} style="width:auto;min-width:0"></td>`+
   ['no','name','co','dept','title'].map(f=>`<td><input data-i="${i}" data-f="${f}" value="${esc(p[f])}"></td>`).join('')+
   `<td><select data-i="${i}" data-f="shift"><option value="">8:30–17:30</option><option value="B" ${p.shift==='B'?'selected':''}>8:00–17:00</option></select></td><td><input type="month" data-i="${i}" data-f="signed" value="${esc(p.signed||'')}"></td><td class="mut">${pendTxt(p)}</td><td><input data-i="${i}" data-f="main" value="${esc(p.main||'')}" placeholder="一般免填"></td><td><button class="g" data-del="${i}">刪除</button></td></tr>`});
- $('#ptab').innerHTML=h;
+ $('#ptab').innerHTML=h;$('#ptab').classList.toggle('hideadv',!(S.people.some(p=>p.co||p.shift||p.main)||$('#advcb').checked));
  $('#pcnt').innerHTML=(()=>{const n=S.people.length,m=new Set(S.people.map(gid)).size,on=S.people.filter(p=>p.on).length;return `共 <b>${n}</b> 筆員編${m!==n?`（實際 <b>${m}</b> 人，其餘為雙掛／三掛）`:''}，已勾選列印 <b>${on}</b> 筆`})();
  const lpv=$('#lp').value;
  $('#lp').innerHTML=S.people.map(p=>`<option value="${esc(p.no)}">${esc(p.no)} ${esc(p.name)}${p.co?' · '+esc(p.co):''}${p.title?' · '+esc(p.title):''}</option>`).join('');if(lpv)$('#lp').value=lpv;
@@ -318,6 +343,7 @@ function renderAll(){renderRemind();renderPeople();renderAL();renderLeaves();ren
 $('#ptab').addEventListener('change',e=>{const t=e.target,i=t.dataset.i;if(i==null)return;
  S.people[i][t.dataset.f]=t.dataset.f==='on'?t.checked:t.value.trim();if(t.dataset.f==='no'){const old=t.defaultValue}renderAll()});
 $('#ptab').addEventListener('click',e=>{const i=e.target.dataset.del;if(i==null)return;S.people.splice(i,1);renderAll()});
+$('#advcb').onchange=renderPeople;
 $('#addP').onclick=()=>{S.people.push({no:'',name:'',dept:'',title:'',on:true});renderAll()};
 $('#allOn').onclick=()=>{S.people.forEach(p=>p.on=true);renderAll()};
 $('#allOff').onclick=()=>{S.people.forEach(p=>p.on=false);renderAll()};
