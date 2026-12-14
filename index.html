@@ -145,7 +145,7 @@ details.sub{margin:8px 0}details.sub>summary{color:var(--mut);font-size:12px}
  <div class="card"><div class="bar"><h2>特休管理</h2><span class="sp"></span><span class="mut">查詢日期</span><input type="date" id="al-asof"></div>
   <div class="row"><select id="al-add"></select> <button class="g" id="al-addb">＋ 加入管理</button></div>
   <div class="sc"><table class="l" id="altab"></table></div>
-  <details class="sub"><summary>說明</summary><div class="mut">只管理需要追蹤特休的人。「依勞基法」會用到職日算年資與天數；「自訂」可以直接指定天數與期間。已休天數自動從「特休」請假紀錄累計（含匯入的），半天依時數換算。</div></details>
+  <details class="sub"><summary>說明</summary><div class="mut">只管理需要追蹤特休的人。「依勞基法」會用到職日算年資與天數；「自訂」可以直接指定天數與期間。已休天數自動從「特休」請假紀錄累計（含匯入的），半天依時數換算。不知道到職日時，可直接填「年資」（年＋月），系統會以查詢日期往回推算；「已先填(天)」是在這個系統以外已經幫他填過的特休天數（已經在「請假」分頁登記的不用再填，以免重複計算），會算進已休合計與剩餘。</div></details>
  </div>
  <div class="card"><details><summary>🗓️ 排特休（自動建議日期）</summary>
   <div class="mut" style="margin:8px 0">依剩餘天數自動排出建議日期，可以讓幾個人「一起休」或「分開休」（日期不重疊）。排出來只是建議，確認後才會加入請假；請以員工實際休假或雙方同意排定的日期為準，簽到表應與實際情形一致。</div>
@@ -499,24 +499,28 @@ function alUsed(p,per){if(!per.start)return 0;const g=gid(p),H=dset(S.hol),W=dse
   const f=l.from>per.start?l.from:per.start,e=l.to||l.from,t=e<per.end?e:per.end;
   for(let k=f;k<=t;k=addDays(k,1))if(isWk(k,H,W))tot+=dayHours(l,q)}
  return tot}
-function alInfo(p,asof){const per=alPeriod(p,asof),used=alUsed(p,per);return{per,used,ent:per.days*8,rem:per.days*8-used}}
+function alInfo(p,asof){const per=alPeriod(p,asof),pre=(per.start&&p.preP===per.start)?(+p.pre||0)*8:0,used=alUsed(p,per)+pre;return{per,used,pre,ent:per.days*8,rem:per.days*8-used}}
 const dd=h=>+(h/8).toFixed(2);
 function renderAL(){
  const asof=$('#al-asof').value||(($('#al-asof').value=todayStr()),todayStr());
  const mains=S.people.filter(p=>p.no&&!p.main);
  $('#al-add').innerHTML=mains.filter(p=>!p.alm).map(p=>`<option value="${esc(p.no)}">${esc(p.no)} ${esc(p.name)}${p.title?' · '+esc(p.title):''}</option>`).join('')||'<option value="">（沒有可加入的人）</option>';
  const T=mains.filter(p=>p.alm);
- let h='<tr><th>#</th><th>人員</th><th>到職日</th><th>年資</th><th>規則</th><th>自訂（天數／期間）</th><th>本年度期間</th><th>可休</th><th>已休</th><th>剩餘</th><th></th></tr>';
+ let h='<tr><th>#</th><th>人員</th><th>到職日</th><th>年資（可直接填）</th><th>規則</th><th>自訂（天數／期間）</th><th>本年度期間</th><th>可休</th><th>已先填(天)</th><th>已休合計</th><th>剩餘</th><th></th></tr>';
  T.forEach((p,ix)=>{const i=S.people.indexOf(p),f=alInfo(p,asof),a=pd(asof);
-  let tn='—';if(p.hire&&pd(p.hire)<=a){const hh=pd(p.hire);let m=(a.getFullYear()-hh.getFullYear())*12+a.getMonth()-hh.getMonth()-(a.getDate()<hh.getDate()?1:0);tn=Math.floor(m/12)+'年'+(m%12)+'個月'}
+  let tY='',tM='';if(p.hire&&pd(p.hire)<=a){const hh=pd(p.hire);let m=(a.getFullYear()-hh.getFullYear())*12+a.getMonth()-hh.getMonth()-(a.getDate()<hh.getDate()?1:0);tY=Math.floor(m/12);tM=m%12}
   const cus=p.alm==='cus'?`<input type="number" step="0.5" min="0" data-i="${i}" data-f="ald" value="${esc(p.ald??'')}" style="width:64px"> 天 <input type="date" data-i="${i}" data-f="als" value="${esc(p.als||'')}"> ～ <input type="date" data-i="${i}" data-f="ale" value="${esc(p.ale||'')}">`:'<span class="mut">—</span>';
-  h+=`<tr><td class="mut">${ix+1}</td><td>${esc(p.no)} ${esc(p.name)}<div class="mut">${esc(p.title)}</div></td><td><input type="date" data-i="${i}" data-f="hire" value="${esc(p.hire||'')}"></td><td>${tn}</td>`+
+  h+=`<tr><td class="mut">${ix+1}</td><td>${esc(p.no)} ${esc(p.name)}<div class="mut">${esc(p.title)}</div></td><td><input type="date" data-i="${i}" data-f="hire" value="${esc(p.hire||'')}"></td><td style="white-space:nowrap"><input type="number" min="0" max="50" data-i="${i}" data-f="tenY" value="${tY}" style="width:56px"> 年 <input type="number" min="0" max="11" data-i="${i}" data-f="tenM" value="${tM}" style="width:56px"> 月${p.hireEst?'<div class="mut" style="font-size:12px">依年資推算</div>':''}</td>`+
    `<td><select data-i="${i}" data-f="alm"><option value="law" ${p.alm==='law'?'selected':''}>依勞基法</option><option value="cus" ${p.alm==='cus'?'selected':''}>自訂</option></select></td><td>${cus}</td>`+
-   `<td>${f.per.start?f.per.start+' ～ '+f.per.end:'<span class="mut">'+esc(f.per.note)+'</span>'}</td><td>${f.per.start?dd(f.ent)+' 天':'—'}</td><td>${dd(f.used)} 天</td><td><b style="color:${f.rem<0?'#c0392b':f.rem===0?'var(--mut)':'inherit'}">${f.per.start?dd(f.rem)+' 天':'—'}</b></td><td><button class="g" data-alx="${i}">移出</button></td></tr>`});
+   `<td>${f.per.start?f.per.start+' ～ '+f.per.end:'<span class="mut">'+esc(f.per.note)+'</span>'}${p.hireEst&&f.per.start?'<div class="mut" style="font-size:12px">期間為推算；要精確請填到職日或改「自訂」</div>':''}</td><td>${f.per.start?dd(f.ent)+' 天':'—'}</td><td>${f.per.start?`<input type="number" step="0.5" min="0" data-i="${i}" data-f="pre" value="${p.preP===f.per.start&&p.pre?p.pre:''}" placeholder="0" style="width:64px">`:'—'}</td><td>${dd(f.used)} 天</td><td><b style="color:${f.rem<0?'#c0392b':f.rem===0?'var(--mut)':'inherit'}">${f.per.start?dd(f.rem)+' 天':'—'}</b></td><td><button class="g" data-alx="${i}">移出</button></td></tr>`});
  $('#altab').innerHTML=T.length?h:'<tr><td class="mut">尚未加入任何人，請從上方「加入管理」選人。</td></tr>';
  plRender();
 }
-$('#altab').addEventListener('change',e=>{const t=e.target,i=t.dataset.i;if(i==null)return;S.people[i][t.dataset.f]=t.dataset.f==='ald'?(parseFloat(t.value)||0):t.value;renderAll()});
+$('#altab').addEventListener('change',e=>{const t=e.target,i=t.dataset.i;if(i==null)return;const f=t.dataset.f,p=S.people[i],asof=$('#al-asof').value||todayStr();
+ if(f==='tenY'||f==='tenM'){const tr=t.closest('tr'),Y=Math.max(0,parseInt(tr.querySelector('[data-f=tenY]').value)||0),M=Math.max(0,Math.min(11,parseInt(tr.querySelector('[data-f=tenM]').value)||0)),a=pd(asof);p.hire=fmtD(new Date(a.getFullYear()-Y,a.getMonth()-M,a.getDate()));p.hireEst=true}
+ else if(f==='pre'){const per=alPeriod(p,asof);p.pre=Math.max(0,parseFloat(t.value)||0);p.preP=per.start||''}
+ else{p[f]=f==='ald'?(parseFloat(t.value)||0):t.value;if(f==='hire')p.hireEst=false}
+ renderAll()});
 $('#altab').addEventListener('click',e=>{const i=e.target.dataset.alx;if(i==null)return;S.people[i].alm='';plSel.delete(S.people[i].no);renderAll()});
 $('#al-addb').onclick=()=>{const p=S.people.find(x=>x.no===$('#al-add').value);if(p){p.alm='law';renderAll()}};
 $('#al-asof').onchange=()=>{$('#pl-from').value=$('#pl-to').value='';renderAll()};
